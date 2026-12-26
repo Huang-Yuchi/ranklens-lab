@@ -46,6 +46,15 @@ def _demo(args):
     return _compare(args)
 
 
+def _viewer(args):
+    from .report import render_viewer
+
+    if args.output.suffix.lower() != ".html" or args.output.exists():
+        raise ValueError("choose a new .html file for the local viewer")
+    write_text(args.output, render_viewer())
+    print(f"Open {args.output} and choose a report.json")
+
+
 def _vectors(path):
     if not path:
         return None
@@ -96,7 +105,29 @@ def _fit_router(args):
     print(f"Fitted {model['depths']} on {model['n_train']} calibration queries")
 
 
+def _aligned_lengths(path, baseline):
+    rows = index_by_id(read_jsonl(path), "cost")
+    if rows.keys() != {r["id"] for r in baseline}:
+        raise ValueError("token length file must cover exactly the query IDs")
+    lengths = {}
+    for row in baseline:
+        qid = row["id"]
+        costs = rows[qid].get("lengths")
+        if (
+            rows[qid].get("ranking") != row["ranking"]
+            or not isinstance(costs, list)
+            or len(costs) != len(row["ranking"])
+        ):
+            raise ValueError(
+                f"{qid}: token lengths and document IDs must align with the baseline ranking"
+            )
+        lengths[qid] = costs
+    return lengths
+
+
 def _route(args):
+    if args.token_lengths and args.solver != "bounded":
+        raise ValueError("--token-lengths requires --solver bounded")
     if bool(args.model) != bool(args.corpus):
         raise ValueError("use --corpus with --model only")
     if args.pack and (not args.model or args.batch_size < 1):
@@ -105,7 +136,32 @@ def _route(args):
     baseline = read_jsonl(args.baseline)
     model = read_json(args.router)
     estimates = routing.predict(model, queries, baseline)
-    depths = routing.allocate(estimates, budget=args.budget)
+    if args.solver == "bounded":
+        from .costs import plan_tokens
+        from .scalable import allocate_bounded
+
+        if args.token_lengths:
+            lengths = _aligned_lengths(args.token_lengths, baseline)
+            allocation = plan_tokens(estimates, lengths, budget=args.budget)
+        else:
+            allocation = allocate_bounded(estimates, budget=args.budget)
+        depths = allocation.plan
+        print(
+            json.dumps(
+                {
+                    "solver": "bounded",
+                    "forecast_sum": allocation.gain,
+                    "upper_bound": allocation.upper_bound,
+                    "max_forecast_regret": allocation.gap,
+                    "spent": allocation.spent,
+                    "budget": args.budget,
+                    "budget_unit": "tokens" if args.token_lengths else "pairs",
+                },
+                allow_nan=False,
+            )
+        )
+    else:
+        depths = routing.allocate(estimates, budget=args.budget)
     if args.plan_only:
         result = [dict(id=q, depth=d, predicted_delta=estimates[q][d]) for q, d in depths.items()]
     elif args.scored:
@@ -121,7 +177,12 @@ def _route(args):
             pack_size=args.batch_size if args.pack else None,
         )
     write_jsonl(args.output, result)
-    print(f"Allocated {sum(depths.values())}/{args.budget} pairs across {len(depths)} queries")
+    if args.token_lengths:
+        print(
+            f"Planned {sum(depths.values())} pairs across {len(depths)} queries under supplied token costs"
+        )
+    else:
+        print(f"Allocated {sum(depths.values())}/{args.budget} pairs across {len(depths)} queries")
 
 
 def _fuse(args):
@@ -244,6 +305,8 @@ def parser():
 
     p = command("demo", _demo, "Generate a bilingual fixture and review report")
     _evaluation(p)
+    p = command("viewer", _viewer, "Save the standalone offline report viewer")
+    p.add_argument("--output", type=Path, default=Path("runs/viewer.html"), help="new HTML file")
     integrations.add_parser(subs)
     audit.register(subs)
     p = command("fit-router", _fit_router, "Fit prefix gain predictors on calibration labels")
@@ -258,7 +321,23 @@ def parser():
     p.add_argument("--router", type=Path, required=True)
     p.add_argument("--queries", type=Path, required=True, help="JSONL id and query only")
     p.add_argument("--baseline", type=Path, required=True, help="first-stage rankings with scores")
-    p.add_argument("--budget", type=int, required=True, help="maximum pairs across the whole batch")
+    p.add_argument(
+        "--budget",
+        type=int,
+        required=True,
+        help="maximum pairs, or supplied tokens with --token-lengths",
+    )
+    p.add_argument(
+        "--token-lengths",
+        type=Path,
+        help="aligned JSONL (id, ranking, lengths) for --solver bounded",
+    )
+    p.add_argument(
+        "--solver",
+        choices=("exact", "bounded"),
+        default="exact",
+        help="exact DP (default) or a scalable plan with a bound on forecast regret",
+    )
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plan-only", action="store_true", help="write depths without reranking")
     mode.add_argument("--scored", type=Path, help="replay complete independent scores")

@@ -57,6 +57,7 @@ def check_lab(page, screenshots):
         capture(page, "lab.png")
     page.locator("#language").click()
     assert page.locator("html").get_attribute("lang") == "zh"
+    assert page.locator("nav .viewer-link").get_attribute("href") == "./viewer.html?lang=zh"
     if screenshots:
         page.mouse.move(0, 0)
         capture(page, "lab-zh.png")

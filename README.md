@@ -1,21 +1,38 @@
 # RankLens Lab
 
-**Which queries deserve a second pass?** Allocate a fixed RAG reranking budget across
-a batch, then see exactly which retrieval results improved or regressed.
+**Budget your RAG reranker. Find the queries it broke.** Allocate model work across
+a batch of search requests, replay decisions against judgments and trace a
+regression down to the passage that changed rank.
 
-[**Explore the budget lab**](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en) · [Blind review demo](https://huang-yuchi.github.io/ranklens-lab/?lang=en#review) · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md) · [Reproduce the study](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/study.md) · [Quick install](#quick-install)
+[**Benchmark dashboard**](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=en) · [Open a report](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=en) · [Live budget lab](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en) · [Reproduce](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/transfer.md) · [Quick install](#quick-install) · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md)
 
 [![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/) [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
-**300 SciFact queries. 900 cross-encoder scores.** Reranking the first three
-passages every time reached **0.6642 nDCG@10**. Learning when to skip and when
-to go deeper reached **0.6834** at the same cost in pairs. Relative to BM25,
-both recovered 22 first-place hits. The router lost 8, compared with 20 for
-fixed depth.
+**[What’s new in 0.4.0](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.4.0)** · [Download the offline demo](https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.4.0/RankLens-Lab-0.4.0-offline.zip) and open `RankLens-Lab/START.html`. The Python 3.10+ core has no runtime dependencies and needs no API key.
 
-[![SciFact budget explorer comparing learned routing with three controls. Move the slider to inspect each budget.](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/lab.png)](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en)
+| Question | Measured outcome | Evidence |
+| --- | --- | --- |
+| How should we spend 900 scores across 300 queries? | On SciFact the router reached **0.6834 nDCG@10** vs **0.6642** for fixed top three. Both gained 22 first-place hits over BM25. Routing lost 8 while fixed depth lost 20. | [Six policies](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en) |
+| How close can a fast planner get to exact DP? | It matched **all 1,271 depth decisions** on three test collections. FiQA median planning time fell from **233.84 to 6.96 ms**, excluding model inference. | [Bound and five repeats](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/scaling.md) |
+| Does a fixed pair count control token use? | Two 848-pair plans differed by 3,041 input tokens on NFCorpus. Under a 204,818-token cap, the token planner spent **204,807**. | [Token counts](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/tokens.md) |
 
-## What changes across domains?
+[![Benchmark explorer for planning cost, token budgets, concurrent requests and cross-domain evaluation](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/results.png)](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=en)
+
+## Pick a workflow
+
+- **Review a change.** Drop a `report.json` from `compare` into the [report viewer](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=en). Change the cutoff, trace rank changes and export the affected query IDs. Files stay on your device.
+- **Serve concurrent requests.** Share one budget with [AsyncRouter](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/streaming.md). Bound outstanding work, enforce waiting deadlines and opt into the original ranking if the scorer fails.
+- **Plan a large batch.** [Calibrate on past judgments](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/routing.md) and run `route --solver bounded`. A synthetic queue of 100,000 took 1.51 seconds to plan, excluding retrieval and scoring.
+- **Test transfer.** Freeze one model trained on three calibration splits. [Evaluate 2,406 new queries](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/transfer.md) on ArguAna and SCIDOCS, with batch-level intervals and 30 shuffles.
+
+**Does the router beat a simple rule?** Against prioritizing small first-stage
+score gaps, transfer improved ArguAna by 0.0092 nDCG@10 (adjusted interval
+[0.0013, 0.0183]). The gap rule led slightly on SCIDOCS and the interval
+included zero. Routing finished ahead in 30/30 and 1/30 reshuffles respectively
+on the same queries. Replay on your domain first. Across five datasets,
+3,677 test queries produced [24,468 independently checked nDCG values](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/crosscheck.json).
+
+## Does routing help after in-domain calibration?
 
 We froze MS MARCO MiniLM-L6 and trained a small router per collection on
 separate calibration queries. These are **1,271 official BEIR test queries**.
@@ -52,7 +69,17 @@ named PyPI project `ranklens` is unrelated.
 python -m pip install --upgrade ranklens-lab
 ranklens-lab --version
 ranklens-lab demo --out runs/demo
+ranklens-lab viewer --output runs/viewer.html
 ```
+
+Open `runs/viewer.html`, drop in `runs/demo/report.json`, select **Lost hits** and change the cutoff from 1 to 2. One of the two losses recovers a hit. The viewer command creates a new file. Reuse an existing viewer by opening it directly.
+
+![Trace an individual rank change in the local viewer](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/viewer.png)
+
+Have separate calibration and test runs? Follow the [data layout](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/study.md#reproduce)
+and run `python examples/pilot.py --dataset runs/study/scifact --out runs/pilot`.
+The pilot matches the actual pair spend of fixed top three, then exports the
+budget and a report. The output contains original queries. Keep it private.
 
 Open **`runs/demo/index.html`** locally. The nine handcrafted queries include
 **4 gained** and **2 lost** first-place hits. You can check the same counts
@@ -75,8 +102,6 @@ also run from that directory.
    closing. Use `?lang=zh#review` for a Chinese blind pass.
 3. Change the judgments in a new file and compare again. Keep evaluation and
    training queries separate. [Follow the walkthrough](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md).
-
-![Offline retrieval review showing ranked passages and a possible missing label](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/report.png)
 
 [Why can a reranker hurt retrieval?](https://huang-yuchi.github.io/ranklens-lab/reranking.html)
 In an earlier [SciFact BERT experiment](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md),

@@ -40,3 +40,12 @@ logs/
 !docs/lab.html
 !docs/paired.csv
 !docs/timing.json
+!docs/scaling.json
+!docs/tokens.json
+!docs/streaming.json
+!docs/transfer.json
+!docs/transfer.csv
+!docs/crosscheck.json
+!docs/results.html
+!docs/viewer.html
+!src/ranklens_lab/assets/viewer.html

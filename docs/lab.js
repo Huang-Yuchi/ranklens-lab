@@ -18,6 +18,8 @@
       copied: "Link copied with this dataset, budget, policy and metric.",
       manual: "Copy this link to share the current settings.",
       report: "Review demo",
+      viewer: "Open a report",
+      results: "Results",
       quality: "Ranking quality",
       metric: "Quality metric",
       budget: "Pair budget per query",
@@ -63,6 +65,8 @@
       copied: "已复制链接，保留当前数据集、预算、策略和指标。",
       manual: "请复制下方链接以分享当前设置。",
       report: "盲审演示",
+      viewer: "打开报告",
+      results: "实验总览",
       quality: "排序质量",
       metric: "评测指标",
       budget: "每条查询平均打分预算",
@@ -223,6 +227,12 @@
     for (const el of document.querySelectorAll("[data-i]")) el.textContent = tr(el.dataset.i);
     for (const el of document.querySelectorAll(".report-link")) {
       el.href = "./index.html?lang=" + (zh ? "zh" : "en");
+    }
+    for (const el of document.querySelectorAll(".viewer-link")) {
+      el.href = "./viewer.html?lang=" + (zh ? "zh" : "en");
+    }
+    for (const el of document.querySelectorAll(".results-link")) {
+      el.href = "./results.html?lang=" + (zh ? "zh" : "en");
     }
     $("share-url").setAttribute("aria-label", tr("manual"));
     $("export").setAttribute("aria-label", zh ? "下载全部预算的 CSV" : "Download all budgets as CSV");

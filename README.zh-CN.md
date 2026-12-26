@@ -1,16 +1,31 @@
 # RankLens Lab
 
-**RAG 检索后，每个问题都要重排吗？** 给定一批检索请求和有限的模型打分次数，RankLens 决定哪些问题可以跳过、哪些值得多看几篇，再逐题核对哪些结果改善了、哪些反而退步。
+**给 RAG 重排设定计算预算，并查清每一次排名变化。** 输入首轮检索结果，系统决定哪些问题可以跳过、哪些值得多看几篇。用自己的标注核对收益，找出平均分掩盖的退步。
 
-[**打开交互实验室**](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh) · [在线盲审](https://huang-yuchi.github.io/ranklens-lab/?lang=zh#review) · [复现实验](docs/study.md#中文说明) · [快速安装](#快速安装) · [English](README.md)
+[**实验总览**](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=zh) · [打开自己的报告](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=zh) · [在线预算实验室](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh) · [复现实验](docs/transfer.md) · [快速安装](#快速安装) · [English](README.md)
 
 [![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/) [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
-**300 个 SciFact 问题，900 次交叉编码器打分。** 每题固定重排前三篇，nDCG@10 为 **0.6642**。让模型按预期收益分配这 900 次打分，结果为 **0.6834**。与 BM25 相比，两种方案都新增了 22 条首位命中，但固定重排丢了 20 条原有命中，按需分配只丢了 8 条。
+**[0.4.0 发布说明](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.4.0)** · [下载免安装离线版](https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.4.0/RankLens-Lab-0.4.0-offline.zip)，解压后打开 `RankLens-Lab/START.html`。基础功能只需 Python 3.10+，无需 API Key。
 
-[![同样的预算，怎么重排更划算？点击切换数据集、预算和重排策略](docs/lab-zh.png)](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh)
+| 实际问题 | 测量结果 | 怎么验证 |
+| --- | --- | --- |
+| 有 900 次打分机会，必须给 300 个问题各分三次吗？ | SciFact 上按需重排的 nDCG@10 为 **0.6834**，固定前三为 **0.6642**。两种方法均新增 22 条首位命中，相对 BM25 分别丢失 8 条和 20 条。 | [比较六种策略](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh) |
+| 批量变大，精确动态规划太慢怎么办？ | 在三个测试集的 **1,271 条查询**上，快速规划器与精确解的每个深度选择都一致。FiQA 规划中位耗时 **233.84 → 6.96 毫秒**，未计模型推理。 | [误差上界与五次计时](docs/scaling.md) |
+| 相同的打分次数意味着相同的开销吗？ | NFCorpus 的两种方案同样打分 848 次，用量相差 3,041 个 token。给定 204,818 的上限，按 token 规划用了 **204,807**。 | [实际分词结果](docs/tokens.md) |
 
-## 换一个领域，还有效吗？
+[![RankLens 实验总览，查看质量、规划时间、token 开销与跨领域表现](docs/results-zh.png)](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=zh)
+
+## 按场景选择入口
+
+- **正在迭代检索系统**　把 `compare` 生成的 `report.json` 拖入[报告查看器](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=zh)，切换 K 值，查看每条查询的排名变化，再导出复核清单。整个过程在本机完成。
+- **已有 RAG 服务**　用 [AsyncRouter](docs/streaming.md) 收集并发请求，让它们共享预算。可设置队列上限、等待时间、调用超时以及模型失败时是否返回原排名。
+- **需要离线处理大量请求**　先用 [fit-router](docs/routing.md) 从独立的校准数据估计重排收益，再用 `route --solver bounded` 计算计划。10 万条合成查询的规划中位耗时为 1.51 秒，计时不含检索与推理。
+- **需要验证换领域后的效果**　在 3 个数据集校准后，冻结同一分配器，在 ArguAna 和 SCIDOCS 的 2,406 条独立查询上进行[跨领域实验](docs/transfer.md)。查看逐批对照和 30 种分批顺序下的波动。
+
+**分配器换到新领域后仍然可靠吗？** 以首轮前两名分差最小的问题优先重排作为对照，ArguAna 上的主实验提升了 0.0092 nDCG@10，调整后的区间为 [0.0013, 0.0183]。SCIDOCS 上分差规则略高，区间跨零。对同一批问题重新分组 30 次，路由器分别在 30 次和 1 次中领先。实际部署前应在本领域回放。五个数据集共 3,677 条测试查询、24,468 条策略记录，已用独立的 TREC 评测库[逐条核对 nDCG](docs/crosscheck.json)。
+
+## 在各自领域内校准有多大收益？
 
 我们固定 MS MARCO MiniLM-L6 的参数，在每个数据集上用独立的校准数据训练分配器。三个 BEIR 官方测试集共 **1,271 条查询**，主实验把预算上限设为平均每条查询打分 3 次。
 
@@ -39,7 +54,14 @@
 python -m pip install --upgrade ranklens-lab
 ranklens-lab --version
 ranklens-lab demo --out runs/demo
+ranklens-lab viewer --output runs/viewer.html
 ```
+
+打开 `runs/viewer.html`，拖入生成的 `runs/demo/report.json`。选择“丢失命中”，把截断位置 K 从 1 改成 2，两条退步中有一条会恢复命中。查看器命令只写入新文件，已有查看器可直接打开。
+
+![同一条查询在两个版本中的排名变化](docs/viewer-zh.png)
+
+已经有分开的校准集和测试集？按[实验协议](docs/study.md#reproduce)准备首轮排名和完整重排分数后，运行 `python examples/pilot.py --dataset runs/study/scifact --out runs/pilot`。程序用固定前三实际花费的打分次数设置上限，生成可拖入查看器的 `report.json` 和可检查的 `budget.json`。目录中包含原始查询，请仅在本机使用。
 
 双击 **`runs/demo/index.html`** 即可离线查看报告。9 道手写的中英文问题中，有 **4 条新增首位命中、2 条丢失首位命中**。可在 `runs/demo/summary.md` 核对。如果终端找不到命令，使用 `python -m ranklens_lab demo --out runs/demo`。
 
@@ -63,8 +85,6 @@ ranklens-lab compare --queries runs/revised.jsonl --corpus runs/demo/inputs/corp
 ```
 
 打开 `runs/revised/index.html`。退步数从 2 条变为 1 条。两次检索结果完全一样，变化来自标注。这也解释了为什么不应把所有未标注文档直接当成负样本。
-
-![离线盲审与逐条评测](docs/report-zh.png)
 
 [为什么给 RAG 加了 Reranker，效果反而变差了？](https://huang-yuchi.github.io/ranklens-lab/reranking.html) 这篇文章回顾了较早的 BERT 实验，解释 33 条改善与 30 条退步如何被平均值掩盖。
 

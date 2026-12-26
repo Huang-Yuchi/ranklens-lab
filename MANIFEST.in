@@ -6,4 +6,9 @@ include docs/index.html
 include docs/reranking.html
 include docs/lab.html docs/lab.css docs/lab.js docs/lab-data.js
 include docs/paired.csv docs/timing.json
+include docs/viewer.html
+include docs/scaling.json docs/streaming.json docs/transfer.json docs/transfer.csv
+include docs/tokens.json
+include docs/results.html docs/results.css docs/results.js docs/results-data.js
+include docs/crosscheck.json
 recursive-include tests *.py

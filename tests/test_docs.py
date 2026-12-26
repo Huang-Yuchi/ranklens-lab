@@ -35,6 +35,23 @@ def test_markdown_links():
             assert target.is_relative_to(ROOT) and target.is_file(), (document, link)
 
 
+def test_offline_viewer_matches_docs_and_protects_existing_files(tmp_path):
+    from ranklens_lab.report import render_viewer
+
+    assert render_viewer(site=True) == (ROOT / "docs/viewer.html").read_text(encoding="utf8")
+    out = tmp_path / "private" / "viewer.html"
+    args = ["viewer", "--output", str(out)]
+    assert main(args) == 0
+    result = out.read_text(encoding="utf8")
+    assert result == render_viewer()
+    assert 'src="viewer.js"' not in result and 'href="viewer.css"' not in result
+    assert "connect-src 'none'" in result
+    assert 'const root = "https://huang-yuchi.github.io/ranklens-lab/";' in result
+    out.write_text("user data", encoding="utf8")
+    assert main(args) == 2 and out.read_text(encoding="utf8") == "user data"
+    assert main(["viewer", "--output", str(tmp_path / "report.json")]) == 2
+
+
 def test_quickstart_and_review_example(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     for line in (ROOT / "README.zh-CN.md").read_text(encoding="utf8").splitlines():

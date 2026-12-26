@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172642">
+  <meta name="description" content="See RankLens Lab's measured planning times, token costs, GPU latency and cross-domain retrieval results.">
+  <title>Reranking results · RankLens Lab</title>
+  <meta property="og:title" content="RankLens Lab · RAG reranking benchmarks">
+  <meta property="og:description" content="Explore five BEIR collections, compare token budgets and inspect measured GPU latency.">
+  <meta property="og:image" content="https://huang-yuchi.github.io/ranklens-lab/results.png">
+  <meta property="og:url" content="https://huang-yuchi.github.io/ranklens-lab/results.html">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://huang-yuchi.github.io/ranklens-lab/results.html">
+  <link rel="stylesheet" href="results.css">
+  <script src="results-data.js" defer></script>
+  <script src="results.js" defer></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap">
+      <a class="brand" href="./results.html">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round">
+          <circle cx="14.5" cy="14.5" r="11.5" stroke-width="3.6"/>
+          <path d="M23 23l7 7" stroke-width="4.5"/><path d="M9 18v-3m5.5 3v-8m5.5 8v-5" stroke-width="2.8"/>
+        </svg>RankLens Lab
+      </a>
+      <a data-page="lab" href="./lab.html" data-t="lab"></a>
+      <a data-page="viewer" href="./viewer.html" data-t="viewer"></a>
+      <a data-page="index" href="./index.html#review" data-t="review"></a>
+      <a href="https://github.com/Huang-Yuchi/ranklens-lab">GitHub ↗</a>
+      <button id="lang">中文</button>
+    </nav>
+  </header>
+  <noscript>Enable JavaScript to inspect the measurements. 请启用 JavaScript 查看实验数据。</noscript>
+  <div class="wrap" role="alert" id="error" hidden></div>
+  <main class="wrap" hidden>
+    <div class="intro">
+      <div>
+        <h1 data-t="title"></h1>
+        <p data-t="subtitle"></p>
+      </div>
+      <div class="actions">
+        <a href="./lab.html" data-page="lab" data-t="explore"></a>
+        <a class="cta" href="./viewer.html" data-page="viewer" data-t="open"></a>
+      </div>
+    </div>
+
+    <section class="hero" aria-labelledby="planner">
+      <aside role="status">
+        <div class="label" id="selected"></div>
+        <strong id="speed"></strong>
+        <p data-t="speed"></p>
+        <div id="duration"></div>
+        <div class="matches">
+          <strong id="matches"></strong>
+          <p id="agreement"></p>
+        </div>
+      </aside>
+      <div class="plan">
+        <div class="line">
+          <h2 id="planner" data-t="planner"></h2>
+          <div class="legend">
+            <span class="bounded" data-t="bounded"></span>
+            <span class="exact" data-t="exact"></span>
+          </div>
+        </div>
+        <div class="timing-head" aria-hidden="true">
+          <span data-t="data"></span>
+          <span data-t="time"></span>
+          <span data-t="bounded"></span>
+          <span data-t="exact"></span>
+        </div>
+        <div id="times"></div>
+        <div class="axis" aria-hidden="true"><div><span>1</span><span>10</span><span>100</span><span>500</span></div></div>
+        <p id="boundary"></p>
+        <div class="line links">
+          <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/scaling.md" data-t="how"></a>
+          <a href="scaling.json" download data-t="raw"></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="pair">
+      <section class="panel tokens" aria-labelledby="tokens">
+        <div class="line">
+          <h2 id="tokens" data-t="tokens"></h2>
+          <select id="collection"></select>
+        </div>
+        <p id="allowance"></p>
+        <div class="token-head"><span data-t="allocation"></span><span data-t="pairs"></span><span>Tokens</span><span data-t="over"></span><span>nDCG@10</span></div>
+        <div id="token-list"></div>
+        <p id="token-note" role="status"></p>
+        <div class="line links">
+          <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/tokens.md" data-t="tokenMethod"></a>
+          <a href="tokens.json" download data-t="raw"></a>
+        </div>
+      </section>
+      <section class="panel service" aria-labelledby="async">
+        <div class="line">
+          <h2 id="async" data-t="async"></h2>
+          <div id="latencies" role="group">
+            <button data-metric="p50">p50</button>
+            <button data-metric="p95">p95</button>
+            <button data-metric="p99">p99</button>
+          </div>
+        </div>
+        <p id="hardware"></p>
+        <div class="trial-head"><span data-t="mode"></span><span data-t="spread"></span><span id="latency"></span><span data-t="calls"></span><span>nDCG@10</span></div>
+        <div id="trials"></div>
+        <p id="tail" role="status"></p>
+        <div class="line links">
+          <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/streaming.md" data-t="asyncMethod"></a>
+          <a href="streaming.json" download data-t="raw"></a>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel transfer" id="transfer" aria-labelledby="external" hidden>
+      <div class="line"><h2 id="external" data-t="external"></h2><span id="adjustment" data-t="adjustment"></span></div>
+      <p id="design"></p>
+      <div class="effect-head">
+        <span data-t="test"></span><span data-t="ref"></span>
+        <span data-t="effect"></span><span>Δ nDCG@10</span><span>98.75% CI</span>
+      </div>
+      <div id="effects"></div>
+      <p id="findings"></p>
+      <div class="line links">
+        <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/transfer.md" data-t="protocol"></a>
+        <a href="transfer.json" download data-t="raw"></a>
+      </div>
+    </section>
+
+    <details id="raw">
+      <summary data-t="inspect"></summary>
+      <div id="observations"></div>
+    </details>
+    <footer>
+      <a data-page="lab" href="./lab.html" data-t="lab"></a>
+      <a data-page="viewer" href="./viewer.html" data-t="viewer"></a>
+      <a data-page="index" href="./index.html#review" data-t="review"></a>
+      <a href="https://github.com/Huang-Yuchi/ranklens-lab">GitHub ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

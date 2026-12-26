@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.4.0)
+
+- Allocate large queues with `route --solver bounded`. Each plan comes with a
+  bound on lost **predicted** gain. Pass aligned `--token-lengths` to cap
+  unpadded input tokens instead of pair counts.
+- Share a budget across concurrent calls to `AsyncRouter`. Bound the backlog,
+  account for cancelled work and choose how to handle scoring failures.
+- Run `ranklens-lab viewer` to export an offline browser tool for existing
+  reports. Change the cutoff, trace lost hits and export the affected IDs.
+- [Explore the benchmarks](https://huang-yuchi.github.io/ranklens-lab/results.html) including a frozen-router study
+  on two held-out domains and a cross-check against TREC evaluation.
+
 ## 0.3.0
 
 - Learn per-query nDCG gains on calibration data. Allocate a hard pair budget

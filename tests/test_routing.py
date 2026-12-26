@@ -248,7 +248,7 @@ def test_invalid_plan_or_corpus_rejected_before_scorer_runs():
 
 
 def test_cli_calibrate_on_real_linear_scores_plan_without_labels_replay_and_execute(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, capsys
 ):
     monkeypatch.chdir(tmp_path)
 
@@ -277,6 +277,31 @@ def test_cli_calibrate_on_real_linear_scores_plan_without_labels_replay_and_exec
     route = "route --router router.json --queries test.jsonl --baseline test.base --budget 2"
     run(route + " --plan-only --output plan.jsonl")
     assert read_jsonl("plan.jsonl") == [dict(id="t", depth=2, predicted_delta=1.0)]
+    capsys.readouterr()
+    run(route + " --plan-only --solver bounded --output fast.jsonl")
+    report = json.loads(capsys.readouterr().out.splitlines()[0])
+    assert report["spent"] == report["budget"] == 2
+    assert report["max_forecast_regret"] == 0
+    assert report["forecast_sum"] == report["upper_bound"] == 1
+    assert read_jsonl("fast.jsonl") == read_jsonl("plan.jsonl")
+    token_route = (
+        route.replace("--budget 2", "--budget 30") + " --token-lengths lens.jsonl --plan-only"
+    )
+    costs = dict(id="t", ranking=["A", "B"], lengths=[10, 20])
+    write_jsonl("lens.jsonl", [costs])
+    run(token_route + " --output wrong.jsonl", 2)
+    token_route += " --solver bounded"
+    capsys.readouterr()
+    run(token_route + " --output tokens.jsonl")
+    report = json.loads(capsys.readouterr().out.splitlines()[0])
+    assert report["budget_unit"] == "tokens" and report["spent"] == 30
+    assert read_jsonl("tokens.jsonl") == read_jsonl("fast.jsonl")
+    run(token_route.replace("budget 30", "budget 29") + " --output skip.jsonl")
+    assert read_jsonl("skip.jsonl")[0]["depth"] == 0
+    for bad in (dict(id="x"), dict(ranking=["B", "A"]), dict(lengths=[10]), dict(lengths=[0, 10])):
+        write_jsonl("lens.jsonl", [{**costs, **bad}])
+        run(token_route + " --output wrong.jsonl", 2)
+    assert not (tmp_path / "wrong.jsonl").exists()
     run(route + " --scored test.full --output replay.jsonl")
     run(route + " --model cpu.json --corpus corpus.jsonl --output live.jsonl")
     live = read_jsonl("live.jsonl")[0]

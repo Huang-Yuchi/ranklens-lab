@@ -14,6 +14,12 @@ It works with a frozen pointwise scorer such as a cross-encoder. The initial
 retriever still determines the candidate pool. Missing evidence cannot be
 recovered by reordering.
 
+For a large queue, [bound the planning error](scaling.md) with
+`--solver bounded`. For variable passage lengths, [price each prefix in
+tokens](tokens.md). For concurrent application requests, use the
+[async microbatcher](streaming.md). The default exact planner still accepts
+the original pair-budget inputs.
+
 ## Train, plan and run
 
 Use separate data for fitting the scorer, calibrating the router and measuring
@@ -232,3 +238,5 @@ nDCG”，再为整批问题分配名额。有些问题保留原顺序，有些�
 
 路由器只能在召回的候选中调整顺序。若正确证据根本没有进入候选池，先排查检索。
 动态规划保证在指定上限内最大化**预测收益**，实际指标仍需在保留集验证。
+大批量任务可使用[快速求解器](scaling.md)，按长度计费时可采用
+[token 预算](tokens.md)，多个请求需要共享预算时可使用[异步接口](streaming.md)。

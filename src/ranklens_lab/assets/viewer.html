@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'sha256-__STYLE_HASH__'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Open RankLens report.json on your device. Find retrieval regressions, trace each rank change and export a review queue.">
+  <meta name="theme-color" content="#172642">
+  <title>Retrieval report viewer · RankLens Lab</title>
+  <link rel="canonical" href="https://huang-yuchi.github.io/ranklens-lab/viewer.html">
+  <style>__STYLES__</style>
+
+</head>
+<body>
+  <svg aria-hidden="true" class="sr">
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 018 0v4m-4 5v2"/></symbol>
+    <symbol id="open" viewBox="0 0 24 24"><path d="M3 18V5a1 1 0 011-1h6l2 3h8a1 1 0 011 1v2M3 19h16l3-8H6z"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap">
+      <a class="brand" href="./lab.html" data-url="lab">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round">
+          <circle cx="14.5" cy="14.5" r="11.5" stroke-width="3.6"/>
+          <path d="M23 23l7 7" stroke-width="4.5"/><path d="M9 18v-3m5.5 3v-8m5.5 8v-5" stroke-width="2.8"/>
+        </svg>RankLens Lab
+      </a>
+      <a href="./lab.html" data-url="lab" data-t="lab"></a>
+      <a href="./index.html#review" data-url="review" data-t="review"></a>
+      <a href="https://github.com/Huang-Yuchi/ranklens-lab">GitHub ↗</a>
+      <button id="lang" type="button">中文</button>
+    </nav>
+  </header>
+  <noscript>Enable JavaScript to open reports locally. 请启用 JavaScript 以查看本地报告。</noscript>
+  <main class="wrap" hidden>
+    <div class="intro">
+      <div>
+        <div class="line"><h1 data-t="title"></h1><strong id="source"></strong></div>
+        <p id="context" role="status"></p>
+      </div>
+      <div class="file">
+        <div class="line">
+          <button id="reset" data-t="reset" type="button" hidden></button>
+          <button id="pick" type="button" aria-describedby="privacy">
+            <svg class="icon" aria-hidden="true"><use href="#open"/></svg><span data-t="open"></span>
+          </button>
+        </div>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <p id="privacy"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg><span data-t="private"></span></p>
+      </div>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <div id="drop" data-t="drop" hidden></div>
+    <section class="impact" aria-labelledby="impact">
+      <div class="summary">
+        <div class="line">
+          <h2 id="metric"></h2>
+          <label class="cut"><span data-t="tag"></span> K <select id="cutoff"></select></label>
+        </div>
+        <div id="delta"></div>
+        <div class="values"><span id="before"></span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg><span id="after"></span></div>
+        <p id="ci"></p>
+      </div>
+      <div class="chart">
+        <div class="line">
+          <h2 id="impact" data-t="impact"></h2>
+          <div class="switch" role="group" id="metrics">
+            <button type="button" data-metric="ndcg">nDCG</button>
+            <button type="button" data-metric="hit">Hit</button>
+            <button type="button" data-metric="mrr">MRR</button>
+            <button type="button" data-metric="recall">Recall</button>
+            <button type="button" data-metric="precision">Precision</button>
+          </div>
+        </div>
+        <div id="bars"></div>
+        <p id="explain"></p>
+      </div>
+    </section>
+    <div class="filters">
+      <div id="filters" role="group"></div>
+      <button type="button" id="export">
+        <svg class="icon" aria-hidden="true"><use href="#save"/></svg><span data-t="export"></span>
+      </button>
+    </div>
+    <section class="workspace" aria-label="Rankings">
+      <div class="queue">
+        <div class="tools">
+          <label><svg class="icon" aria-hidden="true"><use href="#search"/></svg><input type="search" id="find" autocomplete="off" spellcheck="false" autocorrect="off"></label>
+          <select id="sort">
+            <option value="asc" data-t="asc"></option>
+            <option value="desc" data-t="desc"></option>
+            <option value="file" data-t="file"></option>
+          </select>
+        </div>
+        <div id="results"></div>
+        <div class="line pagination">
+          <span role="status" id="count"></span>
+          <button type="button" id="prev">←</button>
+          <button type="button" id="next">→</button>
+        </div>
+      </div>
+      <article id="detail" aria-live="polite" aria-atomic="true"></article>
+    </section>
+    <footer>
+      <span data-t="limit"></span>
+      <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/viewer.md" data-t="guide"></a>
+      <a href="./lab.html" data-url="lab" data-t="lab"></a>
+      <a href="./index.html#review" data-url="review" data-t="review"></a>
+    </footer>
+  </main>
+  <script type="application/json" id="fixture">{"schema_version":1,"k":1,"samples":1000,"seed":42,"baseline":{"hit":0.375,"recall":0.3125,"precision":0.375,"mrr":0.375,"ndcg":0.30357142857142855,"false_return_rate":1.0},"candidate":{"hit":0.625,"recall":0.5625,"precision":0.625,"mrr":0.625,"ndcg":0.625,"false_return_rate":0.0},"delta":{"hit":0.25,"recall":0.25,"precision":0.25,"mrr":0.25,"ndcg":0.32142857142857145,"false_return_rate":-1.0},"ci95":{"hit":[-0.25,0.75],"recall":[-0.25,0.75],"precision":[-0.25,0.75],"mrr":[-0.25,0.75],"ndcg":[-0.25,0.8392857142857143]},"counts":{"gained":4,"lost":2,"stable_hit":1,"missed":1,"unanswerable":1},"rows":[{"id":"lr","query":"Why does a large learning rate make loss oscillate?","qrels":{"lr-p":3,"lr-n":0},"baseline":["lr-p","lr-n","lr-alt"],"candidate":["lr-alt","lr-p","lr-n"],"status":"lost","before":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"after":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"tags":["below_cutoff","reordered","unjudged_top","possible_missing_label"],"hints":["lr-alt"]},{"id":"stop","query":"为什么不总是保存最后一轮的模型？","qrels":{"stop-p":3,"stop-n":0},"baseline":["stop-n","stop-p","stop-alt"],"candidate":["stop-p","stop-alt","stop-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"cache","query":"How do I clear cache without deleting weights?","qrels":{"cache-p":3,"cache-n":0},"baseline":["cache-p","cache-n","cache-alt"],"candidate":["cache-n","cache-alt","cache-p"],"status":"lost","before":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"after":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"tags":["below_cutoff","reordered","known_negative_top"],"hints":[]},{"id":"gpu","query":"CUDA 12.1 环境如何选择安装包？","qrels":{"gpu-p":3,"gpu-n":0},"baseline":["gpu-n","gpu-p","gpu-alt"],"candidate":["gpu-p","gpu-alt","gpu-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"cos","query":"What does cosine similarity compare?","qrels":{"cos-p":3,"cos-n":0,"cos-alt":2},"baseline":["cos-alt","cos-p","cos-n"],"candidate":["cos-p","cos-alt","cos-n"],"status":"stable_hit","before":{"hit":1.0,"recall":0.5,"precision":1.0,"mrr":1.0,"ndcg":0.42857142857142855},"after":{"hit":1.0,"recall":0.5,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"leak","query":"标准化时怎样避免数据泄漏？","qrels":{"leak-p":3,"leak-n":0},"baseline":["leak-n","leak-p","leak-alt"],"candidate":["leak-p","leak-alt","leak-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"batch","query":"How can I reduce memory without changing effective batch size?","qrels":{"batch-p":3,"batch-n":0},"baseline":["batch-n","batch-alt"],"candidate":["batch-alt","batch-n"],"status":"missed","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"tags":["absent_from_pool","reordered","unjudged_top"],"hints":[]},{"id":"drop","query":"Dropout 在评估时怎么关闭？","qrels":{"drop-p":3,"drop-n":0},"baseline":["drop-n","drop-p","drop-alt"],"candidate":["drop-p","drop-alt","drop-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"unknown","query":"Where is the lunar launch schedule?","qrels":{},"baseline":["gpu-n"],"candidate":[],"status":"unanswerable","before":{},"after":{},"tags":["pool_changed","empty_result"],"hints":[]}],"failures":[]}</script>
+  <script>__SCRIPT__</script>
+</body>
+</html>

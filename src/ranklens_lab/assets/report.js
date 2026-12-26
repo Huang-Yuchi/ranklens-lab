@@ -390,13 +390,17 @@ function select(id, name, options) {
 function render() {
   if (location.hostname === "huang-yuchi.github.io") {
     $("public-demo").hidden = false;
+    $("results-link").href = "./results.html?lang=" + (zh ? "zh" : "en");
+    $("results-link").textContent = zh ? "实验总览 ↗" : "Benchmarks ↗";
+    $("viewer-link").href = "./viewer.html?lang=" + (zh ? "zh" : "en");
+    $("viewer-link").textContent = zh ? "打开报告 ↗" : "Report viewer ↗";
     $("budget-link").href = "./lab.html?lang=" + (zh ? "zh" : "en");
     $("budget-link").textContent = zh ? "重排预算实验室 ↗" : "Budget Lab ↗";
     $("study-link").textContent = zh ? "为什么重排会让效果变差？" : "Why reranking can hurt";
     $("try-demo").textContent = zh
-      ? "9 条自编示例 · 试着找出哪些问题真的退步了。评分只保留在你的浏览器里。"
-      : "9 synthetic queries · Which results really got worse? Grades stay in your browser.";
-    $("project-link").textContent = zh ? "用自己的数据试试 · GitHub ↗" : "Try your own data · GitHub ↗";
+      ? "9 条自编示例 · 评分仅保留在浏览器里。"
+      : "9 synthetic queries · Grades stay in your browser.";
+    $("project-link").textContent = "GitHub ↗";
     $("project-link").href = "https://github.com/Huang-Yuchi/ranklens-lab" + (zh ? "/blob/main/README.zh-CN.md" : "#quick-install");
   }
   document.documentElement.lang = zh ? "zh" : "en";
