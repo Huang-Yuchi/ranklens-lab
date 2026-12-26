@@ -1,0 +1,38 @@
+# Contributing
+
+Bug reports with a small synthetic query and two ranked lists are especially
+helpful. Remove credentials, private text and usernames. Generated reports
+include the reviewed data.
+
+## Local checks
+
+Use Python 3.10 or newer in a fresh virtual environment. From the checkout, run
+
+```sh
+python -m pip install -e ".[dev]"
+python -m pytest -q
+ruff check .
+ruff format --check .
+ranklens-lab demo --out runs/demo
+python examples/workflow.py
+```
+
+For the optional offline model tests, install `.[neural,dense]`. For the browser
+test, install `playwright`, run `python -m playwright install chromium` and
+then `python scripts/check_ui.py`. With Chrome installed, use
+`python scripts/check_ui.py --channel chrome` instead of downloading Chromium.
+To refresh both screenshots, add `--screenshots` on the original demo only.
+Refresh `docs/index.html` by copying the default `runs/demo/index.html` file.
+Only publish the synthetic fixture. Never copy a report from a real user.
+
+Keep the base package free from runtime dependencies. Put model imports inside
+optional backends. Verify ties, short lists, unjudged documents and empty runs
+when changing retrieval logic. Document changes to the evaluation population.
+
+## Distribution checks
+
+Build from a clean checkout with `python -m build`, then run
+`python -m twine check --strict dist/*`. Test the wheel in a fresh environment
+outside the checkout, including `ranklens-lab demo` and the HTML report. Verify
+that the wheel and source archive contain no experiment data, generated user
+reports or checkpoints. Publishing is a separate maintainer action.

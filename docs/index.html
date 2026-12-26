@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-L64YYAV4I5pd+QIE7ztEhMN/cypvHHR/SItEwYjTJUI='; script-src 'sha256-VO1lkfRG+1WqbcNqqabUMuG31afzuzRa09ongz+5OWE='; img-src data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RankLens Lab · Retrieval audit</title>
+  <meta name="description" content="Compare RAG retrieval runs, inspect lost hits and review passages blind. Interactive English and Chinese demo of RankLens Lab.">
+  <meta property="og:title" content="RankLens Lab · RAG retrieval review">
+  <meta property="og:description" content="Find the queries your new retriever broke. Review them before training on them.">
+  <meta property="og:image" content="https://huang-yuchi.github.io/ranklens-lab/report.png">
+  <style>:root {
+  --ink: #182642;
+  --muted: #55637b;
+  --line: #dfe5ee;
+  --accent: #4143bf;
+  --tint: #efefff;
+  --positive: #04705d;
+  --negative: #bb3c37;
+  color: var(--ink);
+  background: #f5f7fb;
+  font: 14px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, h3, p { margin: 0; }
+button, select, input {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #ccd5e2;
+  padding: 8px 12px;
+  min-width: 0;
+}
+button, summary, select { cursor: pointer; }
+button { font-weight: 550; }
+button:not(:disabled):hover, select:hover { border-color: var(--accent); color: var(--accent); }
+button:disabled { cursor: default; opacity: .55; }
+button.primary, button.primary:not(:disabled):hover, .grades button[aria-pressed=true] {
+  border-color: var(--accent);
+  color: white;
+  background: var(--accent);
+}
+button.primary:not(:disabled):hover { background: #28279c; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid #506de4;
+  outline-offset: 2px;
+}
+h1 { font-size: clamp(23px, 3vw, 30px); letter-spacing: -.035em; font-weight: 680; }
+h2 { font-size: 16px; letter-spacing: -.01em; font-weight: 650; }
+h3 { font-size: 17px; font-weight: 600; }
+p, small, footer { color: var(--muted); }
+small { font-size: 12px; }
+.wrap { width: min(94%, 1280px); margin: auto; }
+#public-demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; margin-top: 18px; background: var(--tint); border-radius: 10px; }
+#public-demo a { color: var(--accent); font-weight: 650; }
+.line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+header { border-bottom: 1px solid var(--line); background: white; }
+.bar, .brand, nav { display: flex; align-items: center; }
+.bar { gap: 20px; min-height: 68px; }
+.brand { font-size: 21px; font-weight: 730; gap: 8px; letter-spacing: -.045em; }
+.brand svg { color: var(--accent); }
+nav { flex: 1; gap: 3px; }
+nav button { border-color: transparent; color: var(--muted); }
+nav button[aria-pressed=true], .active-filter { background: var(--tint); color: var(--accent); }
+.local { font-size: 12px; color: var(--muted); }
+.local:before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--positive); }
+#language { font-size: 13px; padding: 5px 12px; }
+.heading { margin: 24px 0 20px; }
+#subtitle { margin-top: 3px; }
+#feedback { margin: 0 0 16px; color: var(--accent); }
+#feedback.error, .negative { color: var(--negative); }
+.positive { color: var(--positive); }
+#overview, .workspace, .rankings { display: grid; }
+#overview { grid-template-columns: 1.52fr 1fr; gap: 16px; }
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 2px 3px #23395305;
+  background: white;
+  min-width: 0;
+}
+.summary, .transitions { padding: 18px 22px; }
+.label, .badge { border-radius: 6px; display: inline-block; font-size: 12px; font-weight: 550; padding: 3px 7px; }
+.label { background: #f0f3f9; color: var(--muted); }
+table { width: 100%; margin: 10px 0 6px; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: right; padding: 6px 0; }
+th { color: var(--muted); font-size: 12px; font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+td { border-top: 1px solid #edf0f6; }
+td:nth-child(3), td:nth-child(4) { font-weight: 640; }
+td:nth-child(5), #note { font-size: 12px; color: var(--muted); }
+.mobile-ci { display: none; }
+.transitions { display: flex; flex-direction: column; }
+.breakdown { display: flex; flex: 1; align-items: center; gap: 5%; justify-content: space-between; margin-top: 10px; }
+.ring { width: 44%; max-width: 196px; position: relative; }
+.ring svg { display: block; width: 100%; }
+.ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ring strong { font-size: clamp(19px, 2.4vw, 32px); line-height: 1.25; }
+#legend { flex: 1; }
+#legend button { border: none; display: flex; align-items: center; gap: 7px; width: 100%; padding: 7px; font-size: 13px; }
+#legend button:hover { background: #f4f6fc; }
+#legend b { margin-left: auto; }
+#legend i { height: 10px; width: 10px; border-radius: 3px; flex: none; }
+.tools { margin: 24px 0 12px; font-size: 13px; }
+#list-title { margin-right: auto; }
+#search { width: min(100%, 260px); }
+select { max-width: 250px; text-overflow: ellipsis; }
+.workspace { grid-template-columns: minmax(265px, 28%) minmax(0, 1fr); overflow-wrap: anywhere; }
+aside { border-right: 1px solid var(--line); min-width: 0; }
+#queries button {
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 13px 16px;
+  width: 100%;
+  display: block;
+}
+#queries button:first-child { border-top-left-radius: 13px; }
+#queries button[aria-current=true] { background: #f4f5ff; box-shadow: inset 3px 0 var(--accent); }
+#queries button:hover { background: #f7f8fc; }
+#queries button:focus-visible { outline-offset: -3px; }
+#queries .line { margin-bottom: 5px; gap: 6px; }
+.query { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pages { padding: 12px 16px; font-size: 13px; color: var(--muted); }
+.pages button { font-size: 16px; padding: 3px 10px; }
+.gained, .relevant { color: var(--positive); background: #e0f6ef; }
+.lost { color: var(--negative); background: #ffeae8; }
+.stable_hit { color: #3949a1; background: #e8edff; }
+.missed, .zero { color: #4b5870; background: #eef1f6; }
+.unanswerable, .unknown { color: #855010; background: #fff1d4; }
+#details { padding: 18px 22px; }
+#details h3 { margin: 9px 0; }
+.tags, .grades { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags { margin: 9px 0; }
+.rankings { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 18px; }
+.run { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.doc { border-radius: 10px; border: 1px solid var(--line); padding: 12px; margin-top: 10px; }
+.doc > .line:first-child { gap: 6px; justify-content: flex-start; }
+.doc .id { flex: 1; font-size: 13px; }
+.rank { color: var(--muted); font-size: 12px; font-weight: 600; }
+.doc p { margin-top: 8px; white-space: pre-wrap; font-size: 13px; }
+.doc details { margin-top: 6px; }
+.doc summary { font-size: 13px; color: var(--accent); }
+.grades { margin-top: 12px; }
+.grades button { font-size: 13px; padding: 6px 10px; }
+footer { padding: 18px 0 30px; font-size: 12px; }
+@media (max-width: 1010px) {
+  #overview { grid-template-columns: 1fr; }
+  .breakdown { justify-content: flex-start; gap: 18px; }
+  .ring { width: 25%; max-width: 145px; }
+  #legend { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  #legend button { background: #f7f8fc; }
+  #legend button[aria-pressed=true] { background: var(--tint); }
+  .rankings { gap: 8px; }
+}
+@media (max-width: 780px) {
+  .workspace { grid-template-columns: minmax(0,1fr); }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  #queries { max-height: 175px; overflow-y: auto; }
+  .pages { padding: 8px 16px; }
+  .bar { flex-wrap: wrap; gap: 10px; padding: 12px 0; }
+  .brand { margin-right: auto; }
+  nav { order: 2; flex-basis: 100%; }
+  nav button { flex: 1; }
+  #list-title, #search { width: 100%; }
+  select { flex: 1; max-width: 100%; }
+}
+@media (max-width: 540px) {
+  .rankings { grid-template-columns: minmax(0,1fr); }
+  .summary, .transitions, #details { padding: 14px 12px; }
+  .summary { overflow-x: auto; }
+  #metrics { overflow-wrap: anywhere; }
+  #metrics td:nth-child(5), #metrics th:nth-child(5) { display: none; }
+  #metrics th, #metrics td { width: 23%; }
+  #metrics th:nth-child(4), #metrics td:nth-child(4) { width: 31%; }
+  .mobile-ci { display: block; font-weight: 400; font-size: 10px; }
+  #metrics td, #metrics th { font-size: 11px; }
+  .ring { width: 39%; }
+  #legend { display: block; }
+  #legend button { background: transparent; font-size: 12px; }
+  .local { display: none; }
+  h3 { font-size: 16px; }
+}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="33" height="33" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
+          <circle cx="14.5" cy="14.5" r="11.5" stroke-width="3.6"/>
+          <path d="M23 23l7 7" stroke-width="4.5"/>
+          <path d="M9 18v-3m5.5 3v-8m5.5 8v-5" stroke-width="2.8"/>
+        </svg>RankLens Lab
+      </div>
+      <nav>
+        <button id="compare-tab" data-t="compare"></button>
+        <button id="review-tab" data-t="blind"></button>
+      </nav>
+      <span class="local" data-t="offline"></span>
+      <button id="language" lang="zh">中文</button>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to inspect this offline report. 请启用 JavaScript 查看离线报告。</noscript>
+  <main class="wrap">
+    <aside id="public-demo" hidden>
+      <span id="try-demo"></span>
+      <a id="project-link" href="https://github.com/Huang-Yuchi/ranklens-lab" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </aside>
+    <div class="line heading">
+      <div>
+        <h1 id="heading"></h1>
+        <p id="subtitle"></p>
+      </div>
+      <div class="line actions">
+        <button id="import" data-t="import"></button>
+        <input type="file" id="import-file" accept=".jsonl,.ndjson" hidden>
+        <button class="primary" id="export" disabled></button>
+      </div>
+    </div>
+    <p id="feedback" hidden role="status"></p>
+    <section id="overview">
+      <div class="panel summary">
+        <div class="line">
+          <h2 data-t="metrics"></h2>
+          <span class="label" id="cutoff"></span>
+        </div>
+        <table id="metrics"></table>
+        <p id="note"></p>
+      </div>
+      <div class="panel transitions">
+        <h2 data-t="transitions"></h2>
+        <div class="breakdown">
+          <div class="ring">
+            <svg viewBox="0 0 120 120" id="chart" aria-hidden="true"></svg>
+            <div><strong id="size"></strong><small data-t="queries"></small></div>
+          </div>
+          <div id="legend"></div>
+        </div>
+      </div>
+    </section>
+    <div class="line tools">
+      <h2 id="list-title"></h2>
+      <input type="search" id="search" autocomplete="off">
+      <select id="status"></select>
+      <select id="tags"></select>
+    </div>
+    <div class="panel workspace">
+      <aside>
+        <div id="queries"></div>
+        <div class="line pages">
+          <button id="prev">←</button>
+          <span id="range"></span>
+          <button id="next">→</button>
+        </div>
+      </aside>
+      <section id="details"></section>
+    </div>
+    <footer data-t="footer"></footer>
+  </main>
+  <script id="ranklens-data" type="application/json">{"report":{"schema_version":1,"k":1,"samples":1000,"seed":42,"baseline":{"hit":0.375,"recall":0.3125,"precision":0.375,"mrr":0.375,"ndcg":0.30357142857142855,"false_return_rate":1.0},"candidate":{"hit":0.625,"recall":0.5625,"precision":0.625,"mrr":0.625,"ndcg":0.625,"false_return_rate":0.0},"delta":{"hit":0.25,"recall":0.25,"precision":0.25,"mrr":0.25,"ndcg":0.32142857142857145,"false_return_rate":-1.0},"ci95":{"hit":[-0.25,0.75],"recall":[-0.25,0.75],"precision":[-0.25,0.75],"mrr":[-0.25,0.75],"ndcg":[-0.25,0.8392857142857143]},"counts":{"gained":4,"lost":2,"stable_hit":1,"missed":1,"unanswerable":1},"rows":[{"id":"lr","query":"Why does a large learning rate make loss oscillate?","qrels":{"lr-p":3,"lr-n":0},"baseline":["lr-p","lr-n","lr-alt"],"candidate":["lr-alt","lr-p","lr-n"],"status":"lost","before":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"after":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"tags":["below_cutoff","reordered","unjudged_top","possible_missing_label"],"hints":["lr-alt"]},{"id":"stop","query":"为什么不总是保存最后一轮的模型？","qrels":{"stop-p":3,"stop-n":0},"baseline":["stop-n","stop-p","stop-alt"],"candidate":["stop-p","stop-alt","stop-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"cache","query":"How do I clear cache without deleting weights?","qrels":{"cache-p":3,"cache-n":0},"baseline":["cache-p","cache-n","cache-alt"],"candidate":["cache-n","cache-alt","cache-p"],"status":"lost","before":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"after":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"tags":["below_cutoff","reordered","known_negative_top"],"hints":[]},{"id":"gpu","query":"CUDA 12.1 环境如何选择安装包？","qrels":{"gpu-p":3,"gpu-n":0},"baseline":["gpu-n","gpu-p","gpu-alt"],"candidate":["gpu-p","gpu-alt","gpu-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"cos","query":"What does cosine similarity compare?","qrels":{"cos-p":3,"cos-n":0,"cos-alt":2},"baseline":["cos-alt","cos-p","cos-n"],"candidate":["cos-p","cos-alt","cos-n"],"status":"stable_hit","before":{"hit":1.0,"recall":0.5,"precision":1.0,"mrr":1.0,"ndcg":0.42857142857142855},"after":{"hit":1.0,"recall":0.5,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"leak","query":"标准化时怎样避免数据泄漏？","qrels":{"leak-p":3,"leak-n":0},"baseline":["leak-n","leak-p","leak-alt"],"candidate":["leak-p","leak-alt","leak-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"batch","query":"How can I reduce memory without changing effective batch size?","qrels":{"batch-p":3,"batch-n":0},"baseline":["batch-n","batch-alt"],"candidate":["batch-alt","batch-n"],"status":"missed","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"tags":["absent_from_pool","reordered","unjudged_top"],"hints":[]},{"id":"drop","query":"Dropout 在评估时怎么关闭？","qrels":{"drop-p":3,"drop-n":0},"baseline":["drop-n","drop-p","drop-alt"],"candidate":["drop-p","drop-alt","drop-n"],"status":"gained","before":{"hit":0.0,"recall":0.0,"precision":0.0,"mrr":0.0,"ndcg":0.0},"after":{"hit":1.0,"recall":1.0,"precision":1.0,"mrr":1.0,"ndcg":1.0},"tags":["reordered"],"hints":[]},{"id":"unknown","query":"Where is the lunar launch schedule?","qrels":{},"baseline":["gpu-n"],"candidate":[],"status":"unanswerable","before":{},"after":{},"tags":["pool_changed","empty_result"],"hints":[]}],"failures":[]},"corpus":{"lr-p":"An excessive learning rate can overshoot a minimum and make loss oscillate.","lr-n":"A small learning rate can slow convergence.","lr-alt":"Too large a step can cause the loss to swing.","stop-p":"最后一轮可能已经过拟合，可以按验证集指标保存最佳权重。","stop-n":"测试集用于最终评估。","stop-alt":"早停会监控验证集并恢复最佳检查点。","cache-p":"Remove temporary cache entries but keep model weights.","cache-n":"Delete model weights and purge the entire cache.","cache-alt":"Inspect cache size first.","gpu-p":"对照驱动兼容性和框架安装表选择 CUDA 12.1 构建。","gpu-n":"适用于 CUDA 11.8 的安装指南。","gpu-alt":"检查驱动版本和安装表。","cos-p":"Cosine similarity compares vector directions.","cos-n":"Euclidean distance depends on scale.","cos-alt":"Angles determine cosine similarity.","leak-p":"只用训练集拟合标准化器，再变换验证集。","leak-n":"将完整数据集标准化后再划分。","leak-alt":"先划分，再只计算训练集的均值和方差。","batch-n":"Increase the microbatch size and disable accumulation.","batch-alt":"Monitor GPU memory.","drop-p":"对使用标准 Dropout 的模型调用 model.eval()。","drop-n":"model.train() 会启用 Dropout。","drop-alt":"推理前切换为评估模式。"}}</script>
+  <script>"use strict";
+
+// This document never interpolates query, document or review data into markup.
+const $ = id => document.getElementById(id);
+const {report, corpus} = JSON.parse($("ranklens-data").textContent);
+const {rows, k} = report;
+const byId = new Map(rows.map(row => [row.id, row]));
+const colors = {
+  gained: "#129477", lost: "#df5c55", stable_hit: "#5356c7",
+  missed: "#a5b2cb", unanswerable: "#df9f39"
+};
+const labels = {
+  compare: ["Comparison", "对比分析"], blind: ["Blind review", "盲审"],
+  offline: ["Local report", "本地报告"], import: ["Import grades", "导入评分"],
+  export: ["Export grades", "导出评分"], compareTitle: ["Retrieval comparison", "检索表现对比"],
+  blindTitle: ["Relevance review", "相关性复核"],
+  help: ["Grade the shuffled results before revealing ranks. Export to save your work.",
+         "先判断随机打乱的文档，再查看排名。关闭前请导出评分。"],
+  baseline: ["Baseline", "原方案"], candidate: ["Candidate", "新方案"],
+  metrics: ["Retrieval metrics", "检索指标"], transitions: ["Hit transitions", "命中变化"],
+  queries: ["queries", "条查询"], metric: ["Metric", "指标"], delta: ["Change", "变化"],
+  count: ["query pairs", "条配对查询"], unanswerable: ["No positives", "无正例"],
+  gained: ["Gained", "新增命中"], lost: ["Lost", "丢失命中"], stable_hit: ["Both hit", "均命中"],
+  missed: ["Both miss", "均未命中"], interval: ["95% CI", "95% 区间"],
+  false_return_rate: ["False return rate", "无正例返回率"], mean_pairs: ["Pairs/query", "平均计算对数"],
+  note: ["Δ = candidate − baseline. Queries without positives are excluded from relevance metrics.",
+         "变化值为新方案减去原方案。相关性指标不计无正例的查询。"],
+  list: ["Query explorer", "逐条分析"], queue: ["Review queue", "待审列表"],
+  search: ["Search query or ID", "搜索问题或编号"], all: ["All outcomes", "全部结果"],
+  tags: ["All diagnostics", "全部诊断"], next: ["Next page", "下一页"], prev: ["Previous page", "上一页"],
+  unjudged_top: ["Unjudged top result", "首位未标注"],
+  known_negative_top: ["Known negative at top", "首位为已知负例"],
+  absent_from_pool: ["Missing from pool", "候选池缺失正例"],
+  below_cutoff: ["Below cutoff", "正例排名靠后"], reordered: ["Reordered", "顺序改变"],
+  pool_changed: ["Pool changed", "候选池发生变化"], empty_result: ["Empty ranking", "未返回文档"],
+  returned_for_unanswerable: ["Results without positives", "无正例时返回了文档"],
+  possible_missing_label: ["Possible missing label", "疑似漏标"],
+  none: ["No matching queries", "没有匹配的查询"], empty: ["No results", "未返回文档"],
+  unknown: ["Unjudged", "未标注"], grade: ["Grade", "相关度"], full: ["Full text", "完整文本"],
+  more: ["Show remaining results", "查看其余结果"], document: ["Document", "文档"],
+  positives: ["Labeled positives", "已标注正例"], reveal: ["Reveal ranks & labels", "显示排名与标注"],
+  hide: ["Hide ranks & labels", "隐藏排名与标注"], review: ["Review query", "复核该问题"],
+  clear: ["Clear", "清除"], graded: ["Reviewed", "已评分"], noText: ["Document text unavailable", "无文档正文"],
+  invalid: ["Invalid or conflicting review on line", "无效或冲突的评分所在行"],
+  gate: ["Release checks failed", "未通过回归检查"],
+  failed: ["Could not read reviews", "无法读取评分"], loaded: ["Grades imported", "已导入评分"],
+  footer: ["Offline report  ·  Grades stay in memory until export. Grading does not change the original metrics.",
+           "离线报告  ·  评分仅在当前页面保留，请及时导出。评分不会改变原始指标。"]
+};
+const gradeLabels = [
+  ["0 · Irrelevant", "0 · 无关"], ["1 · Related", "1 · 相关"],
+  ["2 · Useful", "2 · 有帮助"], ["3 · Direct answer", "3 · 直接回答"]
+];
+const language = new URLSearchParams(location.search).get("lang");
+let zh = language === "zh" || (!language && navigator.language.startsWith("zh"));
+const tr = key => Object.hasOwn(labels, key) ? labels[key][+zh] : key;
+const pageSize = 8;
+let review = location.hash === "#review";
+let current = rows[0]?.id, page = 0, shown = rows, reveal = false;
+const decisions = new Map();
+const shuffled = new Map();
+const keyOf = (id, doc) => JSON.stringify([id, doc]);
+const pool = row => [...new Set([...row.baseline, ...row.candidate])];
+
+function element(tag, text = "", style = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (style) el.className = style;
+  return el;
+}
+
+function action(label, handler) {
+  const button = element("button", label);
+  button.addEventListener("click", handler);
+  return button;
+}
+
+function format(value, signed = false, latency = false) {
+  if (!Number.isFinite(value)) return "—";
+  return (value > 0 && signed ? "+" : "") + value.toFixed(latency ? 1 : 3);
+}
+
+function summary() {
+  $("size").textContent = rows.length.toLocaleString(zh ? "zh" : "en");
+  $("cutoff").textContent = "Top " + k;
+  $("note").textContent = tr("note");
+  if (report.failures?.length) {
+    const warning = element("div", tr("gate") + " · " + report.failures.join(" · "), "negative");
+    warning.setAttribute("role", "alert");
+    $("note").append(warning);
+  }
+  const table = $("metrics");
+  table.replaceChildren();
+  const names = {hit: "Hit", recall: "Recall", precision: "Precision", mrr: "MRR",
+    ndcg: "nDCG", false_return_rate: tr("false_return_rate"), mean_pairs: tr("mean_pairs"),
+    p50_ms: "P50 (ms)", p95_ms: "P95 (ms)"};
+  const cols = ["metric", "baseline", "candidate", "delta"];
+  const ci = report.ci95 || {};
+  if (Object.keys(ci).length) cols.push("interval");
+  const head = table.createTHead().insertRow();
+  for (const name of cols) head.append(element("th", tr(name)));
+  const body = table.createTBody();
+  for (const [key, name] of Object.entries(names)) {
+    const latency = key.endsWith("_ms");
+    const cost = latency || key === "mean_pairs" || key === "false_return_rate";
+    if (cost && ![report.baseline[key], report.candidate[key]].some(Number.isFinite)) continue;
+    const row = body.insertRow();
+    row.insertCell().textContent = cost ? name : name + "@" + k;
+    row.insertCell().textContent = format(report.baseline[key], false, latency);
+    row.insertCell().textContent = format(report.candidate[key], false, latency);
+    const change = report.delta[key];
+    const diff = row.insertCell();
+    diff.textContent = format(change, true, latency);
+    if (change) diff.className = (cost ? -change : change) > 0 ? "positive" : "negative";
+    if (cols.length === 5) {
+      const interval = ci[key] ? ci[key].map(x => format(x, true, latency)).join(" … ") : "—";
+      row.insertCell().textContent = interval;
+      if (ci[key]) diff.append(element("small", tr("interval") + " " + interval, "mobile-ci"));
+    }
+  }
+  $("legend").replaceChildren();
+  $("chart").replaceChildren();
+  let offset = 0;
+  for (const [status, color] of Object.entries(colors)) {
+    const count = report.counts[status] || 0;
+    const fraction = count / Math.max(1, rows.length) * 100;
+    if (count) {
+      const arc = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      const attrs = {cx: 60, cy: 60, r: 50, pathLength: 100, fill: "none", stroke: color,
+        "stroke-width": 15, transform: "rotate(-90 60 60)", "stroke-dashoffset": -offset,
+        "stroke-dasharray": [fraction, 100].join(" ")};
+      for (const [key, value] of Object.entries(attrs)) arc.setAttribute(key, value);
+      $("chart").append(arc);
+      offset += fraction;
+    }
+    const button = action("", () => {
+      $("status").value = $("status").value === status ? "" : status;
+      filter();
+    });
+    button.dataset.status = status;
+    const dot = element("i");
+    dot.style.backgroundColor = color;
+    button.append(dot, tr(status), element("b", String(count)));
+    $("legend").append(button);
+  }
+}
+
+function filter(reset = true) {
+  const term = $("search").value.trim().toLowerCase();
+  const status = $("status").value, tag = $("tags").value;
+  for (const button of $("legend").children) {
+    const active = status === button.dataset.status;
+    button.classList.toggle("active-filter", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+  shown = rows.filter(row =>
+    (!term || row.query.toLowerCase().includes(term) || row.id.toLowerCase().includes(term)) &&
+    (review || ((!status || row.status === status) && (!tag || row.tags.includes(tag)))));
+  const index = reset ? -1 : shown.findIndex(row => row.id === current);
+  if (index < 0) {
+    current = shown[0]?.id;
+    reveal = false;
+  }
+  page = Math.floor(Math.max(0, index) / pageSize);
+  list();
+  details();
+}
+
+function list() {
+  const start = page * pageSize;
+  $("range").textContent = shown.length ?
+    (start + 1) + "–" + Math.min(start + pageSize, shown.length) + " / " + shown.length : "0";
+  $("prev").disabled = page === 0;
+  $("next").disabled = start + pageSize >= shown.length;
+  $("queries").replaceChildren();
+  for (const row of shown.slice(start, start + pageSize)) {
+    const button = action("", () => {
+      current = row.id;
+      reveal = false;
+      for (const other of $("queries").children) other.setAttribute("aria-current", String(other === button));
+      details();
+    });
+    button.dataset.query = row.id;
+    button.setAttribute("aria-current", String(row.id === current));
+    const line = element("span", "", "line");
+    line.append(element("small", row.id));
+    if (review) {
+      const docs = pool(row);
+      const n = docs.filter(d => decisions.has(keyOf(row.id, d))).length;
+      line.append(element("small", n + " / " + docs.length, "label"));
+    } else {
+      line.append(element("span", tr(row.status), "badge " + row.status));
+    }
+    button.append(line, element("span", row.query, "query"));
+    $("queries").append(button);
+  }
+}
+
+function judgment(row, doc) {
+  const known = Object.hasOwn(row.qrels, doc);
+  const grade = known ? row.qrels[doc] : null;
+  return element("span", known ? tr("grade") + " " + grade : tr("unknown"),
+    "badge " + (known ? (grade > 0 ? "relevant" : "zero") : "unknown"));
+}
+
+function documentCard(row, doc, index) {
+  const card = element("article", "", "doc");
+  const line = element("div", "", "line");
+  const hasText = Object.hasOwn(corpus, doc) && corpus[doc];
+  const hidden = review && !reveal;
+  line.append(element("span", review ? tr("document") + " " + (index + 1) : "#" + (index + 1), "rank"));
+  if (!hidden || !hasText) line.append(element("strong", doc, "id"));
+  if (!hidden) {
+    if (row.hints?.includes(doc)) line.append(element("small", tr("possible_missing_label"), "badge unknown"));
+    line.append(judgment(row, doc));
+  }
+  card.append(line);
+  if (review && reveal) {
+    const ranks = ["baseline", "candidate"].map(run => {
+      const rank = row[run].indexOf(doc) + 1;
+      return tr(run) + " " + (rank || "—");
+    });
+    card.append(element("small", ranks.join("  /  ")));
+  }
+  if (hasText) {
+    const text = corpus[doc];
+    if (text.length <= 240 || review) card.append(element("p", text));
+    else {
+      const full = element("details");
+      full.append(element("summary", tr("full")), element("p", text));
+      card.append(element("p", text.slice(0, 240) + "…"), full);
+    }
+  } else if (review) card.append(element("p", tr("noText")));
+  if (review) card.append(gradeButtons(row.id, doc));
+  return card;
+}
+
+function gradeButtons(id, doc) {
+  const group = element("div", "", "grades");
+  const key = keyOf(id, doc);
+  function update() {
+    for (const button of group.querySelectorAll("[data-grade]")) {
+      const chosen = decisions.get(key)?.grade === Number(button.dataset.grade);
+      button.setAttribute("aria-pressed", String(chosen));
+    }
+    clear.disabled = !decisions.has(key);
+  }
+  function gradeDocument(grade) {
+    if (grade === null) decisions.delete(key);
+    else decisions.set(key, {id, doc_id: doc, grade});
+    update();
+    exportButton();
+    list();
+    $("feedback").hidden = true;
+  }
+  gradeLabels.forEach((name, grade) => {
+    const button = action(name[+zh], () => gradeDocument(grade));
+    button.dataset.grade = grade;
+    group.append(button);
+  });
+  const clear = action(tr("clear"), () => gradeDocument(null));
+  group.append(clear);
+  update();
+  return group;
+}
+
+// Bound initial DOM size for long rankings. Additional documents remain accessible.
+function appendBatch(container, docs, render, start = 0) {
+  const end = start + 10;
+  docs.slice(start, end).forEach((doc, i) => container.append(render(doc, i + start)));
+  if (docs.length > end) {
+    const more = action(tr("more") + " (" + (docs.length - end) + ")", () => {
+      more.remove();
+      appendBatch(container, docs, render, end);
+    });
+    container.append(more);
+  }
+}
+
+function details() {
+  const row = byId.get(current);
+  const box = $("details");
+  box.replaceChildren();
+  if (!row) {
+    box.append(element("p", tr("none")));
+    return;
+  }
+  const line = element("div", "", "line");
+  line.append(element("small", row.id));
+  if (review) {
+    const button = action(tr(reveal ? "hide" : "reveal"), () => {
+      reveal = !reveal;
+      details();
+    });
+    button.id = "reveal";
+    line.append(button);
+  } else {
+    line.append(action(tr("review"), () => setMode(true)));
+  }
+  box.append(line, element("h3", row.query));
+  if (review) {
+    if (!shuffled.has(row.id)) {
+      const docs = pool(row);
+      for (let i = docs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [docs[i], docs[j]] = [docs[j], docs[i]];
+      }
+      shuffled.set(row.id, docs);
+    }
+    const docs = shuffled.get(row.id);
+    if (!docs.length) box.append(element("p", tr("empty")));
+    appendBatch(box, docs, (doc, i) => documentCard(row, doc, i));
+    return;
+  }
+  const tags = element("div", "", "tags");
+  tags.append(element("span", tr(row.status), "badge " + row.status));
+  for (const tag of row.tags) tags.append(element("span", tr(tag), "label"));
+  const positives = Object.keys(row.qrels).filter(id => row.qrels[id] > 0);
+  box.append(tags, element("small", tr("positives") + " · " + (positives.join(", ") || "—")));
+  const rankings = element("div", "", "rankings");
+  for (const [run, metric] of [["baseline", "before"], ["candidate", "after"]]) {
+    const column = element("div");
+    const top = element("div", "", "line");
+    top.append(element("strong", tr(run), "run"), element("small", "nDCG@" + k + " " + format(row[metric].ndcg)));
+    column.append(top);
+    if (!row[run].length) column.append(element("p", tr("empty")));
+    appendBatch(column, row[run], (doc, i) => documentCard(row, doc, i));
+    rankings.append(column);
+  }
+  box.append(rankings);
+}
+
+function exportButton() {
+  $("export").disabled = !decisions.size;
+  $("export").textContent = tr("export") + " (" + decisions.size + ")";
+}
+
+function save() {
+  const jsonl = [...decisions.values()].map(x => JSON.stringify(x) + "\n");
+  const link = element("a");
+  const url = URL.createObjectURL(new Blob(jsonl, {type: "application/x-ndjson"}));
+  link.href = url;
+  link.download = "ranklens-grades.jsonl";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+async function load(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const pending = new Map();
+  let line = 0;
+  try {
+    const data = await file.text();
+    for (const raw of data.split("\n")) {
+      line++;
+      if (!raw.trim()) continue;
+      const {id, doc_id, grade} = JSON.parse(raw);
+      const key = keyOf(id, doc_id);
+      const row = byId.get(id);
+      if (!row || !pool(row).includes(doc_id) || !Number.isInteger(grade) || grade < 0 ||
+          grade > 3 || pending.has(key) || (decisions.has(key) && decisions.get(key).grade !== grade)) {
+        throw new Error("invalid");
+      }
+      pending.set(key, {id, doc_id, grade});
+    }
+    for (const [key, value] of pending) decisions.set(key, value);
+    $("feedback").className = "";
+    $("feedback").textContent = tr("loaded") + " · " + pending.size;
+    exportButton();
+    list();
+    details();
+  } catch {
+    $("feedback").className = "error";
+    $("feedback").textContent = line ? tr("invalid") + " " + line : tr("failed");
+  }
+  $("feedback").hidden = false;
+  event.target.value = "";
+}
+
+function select(id, name, options) {
+  const el = $(id);
+  const previous = el.value;
+  el.setAttribute("aria-label", tr(name));
+  el.replaceChildren(new Option(tr(name), ""));
+  for (const value of options) el.add(new Option(tr(value), value));
+  el.value = previous;
+}
+
+function render() {
+  if (location.hostname === "huang-yuchi.github.io") {
+    $("public-demo").hidden = false;
+    $("try-demo").textContent = zh
+      ? "9 条自编示例 · 试着找出哪些问题真的退步了。评分只保留在你的浏览器里。"
+      : "9 synthetic queries · Which results really got worse? Grades stay in your browser.";
+    $("project-link").textContent = zh ? "用自己的数据试试 · GitHub ↗" : "Try your own data · GitHub ↗";
+    $("project-link").href = "https://github.com/Huang-Yuchi/ranklens-lab" + (zh ? "/blob/main/README.zh-CN.md" : "#quick-install");
+  }
+  document.documentElement.lang = zh ? "zh" : "en";
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = tr(el.dataset.t);
+  $("compare-tab").setAttribute("aria-pressed", String(!review));
+  $("review-tab").setAttribute("aria-pressed", String(review));
+  $("language").textContent = zh ? "English" : "中文";
+  $("language").lang = zh ? "en" : "zh";
+  $("heading").textContent = tr(review ? "blindTitle" : "compareTitle");
+  $("subtitle").textContent = review ? tr("help") : rows.length + " " + tr("count") + "  ·  Top " + k;
+  $("list-title").textContent = tr(review ? "queue" : "list");
+  $("search").placeholder = tr("search");
+  $("search").setAttribute("aria-label", tr("search"));
+  for (const id of ["prev", "next"]) $(id).setAttribute("aria-label", tr(id));
+  $("overview").hidden = $("tags").hidden = $("status").hidden = review;
+  $("feedback").hidden = true;
+  select("status", "all", Object.keys(colors));
+  select("tags", "tags", [...new Set(rows.flatMap(row => row.tags))].sort());
+  exportButton();
+  if (!review) summary();
+  filter(false);
+}
+
+function setMode(value) {
+  review = value;
+  reveal = false;
+  render();
+}
+
+for (const id of ["prev", "next"]) {
+  $(id).onclick = () => {
+    page += id === "prev" ? -1 : 1;
+    current = shown[page * pageSize]?.id;
+    reveal = false;
+    list();
+    $("queries").scrollTop = 0;
+    details();
+  };
+}
+$("search").oninput = $("status").onchange = $("tags").onchange = () => filter();
+$("compare-tab").onclick = () => setMode(false);
+$("review-tab").onclick = () => setMode(true);
+$("language").onclick = () => { zh = !zh; render(); };
+$("export").onclick = save;
+$("import").onclick = () => $("import-file").click();
+$("import-file").onchange = load;
+window.addEventListener("hashchange", () => setMode(location.hash === "#review"));
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+# RankLens Lab
+
+**Find the queries your new retriever broke. Review them before training on them.**
+
+**[Try the live demo](https://huang-yuchi.github.io/ranklens-lab/?lang=en)** · [简体中文](README.zh-CN.md) · [Benchmark](docs/benchmark.md) · [Download](https://github.com/Huang-Yuchi/ranklens-lab/releases/latest) · [Contributing](CONTRIBUTING.md)
+
+[![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
+
+A local toolkit for search and RAG teams. Compare two ranked runs, examine the
+actual passages behind each change, and turn reviewed decisions into pairwise
+training data. The core runs on Python 3.10+ with **zero runtime dependencies**.
+No API key, notebook, database or web server required.
+
+![Comparison of two retrieval runs with query-level evidence and a possible missing label](docs/report.png)
+
+**Try a blind review** · [Grade three passages](https://huang-yuchi.github.io/ranklens-lab/?lang=en#review)
+before revealing which one each system ranked first. To work offline, download the repository ZIP, extract it and open
+[`docs/index.html`](docs/index.html) locally. The sample uses synthetic inputs.
+GitHub's file viewer shows the source. Run the commands below to use your own data.
+
+## Quick install
+
+```sh
+python -m pip install https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.1.0/ranklens_lab-0.1.0-py3-none-any.whl
+ranklens-lab demo --out runs/demo
+```
+
+### From a checkout
+
+Download the repository or clone it. Open a terminal in the project root with
+a virtual environment activated.
+
+```sh
+python -m pip install .
+ranklens-lab demo --out runs/demo
+```
+
+Open **`runs/demo/index.html`** in your browser. The nine bilingual examples
+are handcrafted, so the demo works even on a laptop without a GPU.
+If the command is outside your PATH, use `python -m ranklens_lab demo --out runs/demo`.
+The similarly named PyPI project `ranklens` is unrelated.
+
+1. Click **Lost**. The query about learning rate moved to a different passage.
+   Its top result may also be relevant. The query about deleting weights
+   points to an explicitly irrelevant passage.
+2. Open **Blind review** to grade shuffled passages. Export decisions before
+   closing. Use `?lang=zh#review` for a Chinese blind pass.
+3. Change the judgments in a new file and compare again. Keep evaluation and
+   training queries separate. [Follow the walkthrough](docs/format.md).
+
+A single average hides both types of failure. In one [SciFact experiment](docs/benchmark.md),
+reranking ten results fixed **33** first-place misses but lost **30** existing
+hits. A selective policy scored 770 instead of 3,000 pairs. These results
+depend on the corpus, model and score scale.
+
+## Use your own retriever
+
+Export UTF-8 JSON Lines with string IDs and one object per line. Minimal example
+
+```jsonl
+{"id":"q1","query":"Clear the cache without removing weights","qrels":{"keep":3,"wipe":0}}
+```
+
+A baseline and a candidate run each supply one ranking per query, for example
+`{"id":"q1","ranking":["wipe","keep"]}` and `{"id":"q1","ranking":["keep","wipe"]}`.
+An optional corpus provides `{"id":"keep","text":"Clear only temporary files."}`
+and matching rows for every other document.
+
+```sh
+ranklens-lab compare --queries queries.jsonl --baseline old.jsonl --candidate new.jsonl --corpus corpus.jsonl -k 5 --out runs/audit
+```
+
+This writes a self-contained review page, machine-readable `report.json` and a
+`summary.md` suitable for CI. **Keep generated reports private** if they contain
+sensitive questions or text. The browser processes grades locally.
+
+Already have a TREC run? [Import TREC](docs/trec.md). For existing minBERT or
+LabPilot logs, see [project adapters](docs/import.md).
+
+## Python in six lines
+
+```python
+from ranklens_lab import compare
+
+questions = [{"id": "q1", "query": "reset password", "qrels": {"faq": 2}}]
+before = [{"id": "q1", "ranking": ["pricing", "faq"]}]
+after = [{"id": "q1", "ranking": ["faq", "pricing"]}]
+result = compare(questions, before, after, k=1)
+print(result["counts"]["gained"])  # 1
+```
+
+Run `python examples/workflow.py` to mine reviewed negatives, train a small
+CPU model, reload it, rerank a separate set of queries and generate a report.
+
+## Choose your starting point
+
+| Task | Command | Guide |
+| --- | --- | --- |
+| Compare rankings or block a regression in CI | `compare` | [Metrics, files and exit codes](docs/format.md) |
+| Review disputed results | `review` | [Blind review](docs/review.md) |
+| Change chunk sizes without relabeling every passage | `chunk` | [Evidence spans](docs/evidence.md) |
+| Run BM25, TF-IDF, cosine, hybrid retrieval or fusion | `search`, `fuse` | [Retrieval](docs/retrieval.md) |
+| Create pairs and a separate human review queue | `mine` | [Data workflow](docs/format.md) |
+| Train a CPU ranker, cross-encoder or distilled student | `train` | [Training](docs/training.md) |
+| Skip expensive scoring on strong baseline hits | `rerank`, `sweep` | [Budget experiments](docs/benchmark.md) |
+
+For a pretrained embedding model install `python -m pip install ".[dense]"`.
+For Transformer training install `python -m pip install ".[neural]"`. Both paths
+can use local checkpoints. Providing a Hub ID can download model files.
+Bring precomputed vectors for a dependency-free dense baseline.
+
+### Scope
+
+RankLens Lab evaluates retrieval and ranking. It cannot establish whether a
+generated answer is true or whether a missing document exists elsewhere in
+your knowledge base. Its reference retrievers hold the corpus in memory.
+For large indexes, keep your existing search service and export rankings.
+
+[MIT](LICENSE) for this repository's original code and examples. External
+models and datasets have their own terms. [Release notes](CHANGELOG.md).

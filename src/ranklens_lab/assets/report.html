@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-__STYLE_HASH__'; script-src 'sha256-__SCRIPT_HASH__'; img-src data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RankLens Lab · Retrieval audit</title>
+  <meta name="description" content="Compare RAG retrieval runs, inspect lost hits and review passages blind. Interactive English and Chinese demo of RankLens Lab.">
+  <meta property="og:title" content="RankLens Lab · RAG retrieval review">
+  <meta property="og:description" content="Find the queries your new retriever broke. Review them before training on them.">
+  <meta property="og:image" content="https://huang-yuchi.github.io/ranklens-lab/report.png">
+  <style>__STYLES__</style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="33" height="33" viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">
+          <circle cx="14.5" cy="14.5" r="11.5" stroke-width="3.6"/>
+          <path d="M23 23l7 7" stroke-width="4.5"/>
+          <path d="M9 18v-3m5.5 3v-8m5.5 8v-5" stroke-width="2.8"/>
+        </svg>RankLens Lab
+      </div>
+      <nav>
+        <button id="compare-tab" data-t="compare"></button>
+        <button id="review-tab" data-t="blind"></button>
+      </nav>
+      <span class="local" data-t="offline"></span>
+      <button id="language" lang="zh">中文</button>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to inspect this offline report. 请启用 JavaScript 查看离线报告。</noscript>
+  <main class="wrap">
+    <aside id="public-demo" hidden>
+      <span id="try-demo"></span>
+      <a id="project-link" href="https://github.com/Huang-Yuchi/ranklens-lab" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </aside>
+    <div class="line heading">
+      <div>
+        <h1 id="heading"></h1>
+        <p id="subtitle"></p>
+      </div>
+      <div class="line actions">
+        <button id="import" data-t="import"></button>
+        <input type="file" id="import-file" accept=".jsonl,.ndjson" hidden>
+        <button class="primary" id="export" disabled></button>
+      </div>
+    </div>
+    <p id="feedback" hidden role="status"></p>
+    <section id="overview">
+      <div class="panel summary">
+        <div class="line">
+          <h2 data-t="metrics"></h2>
+          <span class="label" id="cutoff"></span>
+        </div>
+        <table id="metrics"></table>
+        <p id="note"></p>
+      </div>
+      <div class="panel transitions">
+        <h2 data-t="transitions"></h2>
+        <div class="breakdown">
+          <div class="ring">
+            <svg viewBox="0 0 120 120" id="chart" aria-hidden="true"></svg>
+            <div><strong id="size"></strong><small data-t="queries"></small></div>
+          </div>
+          <div id="legend"></div>
+        </div>
+      </div>
+    </section>
+    <div class="line tools">
+      <h2 id="list-title"></h2>
+      <input type="search" id="search" autocomplete="off">
+      <select id="status"></select>
+      <select id="tags"></select>
+    </div>
+    <div class="panel workspace">
+      <aside>
+        <div id="queries"></div>
+        <div class="line pages">
+          <button id="prev">←</button>
+          <span id="range"></span>
+          <button id="next">→</button>
+        </div>
+      </aside>
+      <section id="details"></section>
+    </div>
+    <footer data-t="footer"></footer>
+  </main>
+  <script id="ranklens-data" type="application/json">__PAYLOAD__</script>
+  <script>__SCRIPT__</script>
+</body>
+</html>
