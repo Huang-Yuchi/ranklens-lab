@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, demo, learning, neural, retrieval
+from . import __version__, demo, integrations, learning, neural, retrieval
 from .data import index_by_id, load_corpus, read_jsonl, texts, write_jsonl
 from .metrics import compare, gate
 from .output import save, summary
@@ -15,7 +15,8 @@ from .review import apply_reviews, hint_map, mine
 
 
 def _compare(args):
-    corpus = load_corpus(args.corpus) if args.corpus else None
+    corpora = [load_corpus(p) for p in args.corpus or []]
+    corpus = integrations.merge_corpora(*corpora) if corpora else None
     result = compare(
         read_jsonl(args.queries),
         read_jsonl(args.baseline),
@@ -41,6 +42,7 @@ def _demo(args):
     demo.fixture(folder)
     for name in ("corpus", "queries", "baseline", "candidate", "hints"):
         setattr(args, name, folder / f"{name}.jsonl")
+    args.corpus = [args.corpus]
     return _compare(args)
 
 
@@ -163,7 +165,13 @@ def _train(args):
 
 def _shared(p, *, corpus=True, run=False, output=True):
     p.add_argument("--queries", type=Path, required=True, help="JSONL queries with string IDs")
-    p.add_argument("--corpus", type=Path, required=corpus, help="JSONL documents (id, text)")
+    p.add_argument(
+        "--corpus",
+        type=Path,
+        required=corpus,
+        action="store" if corpus else "append",
+        help="JSONL documents (id, text)" if corpus else "repeat to merge multiple corpus files",
+    )
     if run:
         p.add_argument("--run", type=Path, required=True, help="retrieved ranking JSONL")
     if output:
@@ -195,6 +203,7 @@ def parser():
 
     p = command("demo", _demo, "Generate a bilingual fixture and review report")
     _evaluation(p)
+    integrations.add_parser(subs)
     p = command("compare", _compare, "Evaluate two complete runs on identical queries")
     _shared(p, corpus=False, output=False)
     _evaluation(p)
@@ -274,6 +283,8 @@ def _protect_inputs(args):
             continue
         if isinstance(value, Path) or (name in {"model", "teacher", "base_model"} and value):
             inputs.add(Path(value).resolve())
+        if isinstance(value, list):
+            inputs.update(p.resolve() for p in value if isinstance(p, Path))
     inputs.update(path.resolve() for path in getattr(args, "runs", []))
     targets = []
     if hasattr(args, "output"):

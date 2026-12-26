@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ranklens-lab"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline RAG retrieval review, paired evaluation and lightweight reranker training"
 readme = "README.md"
 license = "MIT"
@@ -28,6 +28,8 @@ Homepage = "https://github.com/Huang-Yuchi/ranklens-lab"
 Demo = "https://huang-yuchi.github.io/ranklens-lab/"
 Issues = "https://github.com/Huang-Yuchi/ranklens-lab/issues"
 Documentation = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md"
+Integrations = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md"
+Article = "https://huang-yuchi.github.io/ranklens-lab/reranking.html"
 
 [project.optional-dependencies]
 neural = ["torch>=2.6", "transformers>=4.44,<5", "safetensors>=0.4"]

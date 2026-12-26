@@ -24,6 +24,7 @@ jobs:
       - run: python -m pytest -q -o pythonpath=
       - run: ranklens-lab demo --out runs/demo --max-lost 2 --min-ndcg-delta 0
       - run: python examples/workflow.py
+      - run: python examples/platforms.py
       - name: Summarize the public fixture
         shell: bash
         run: cat runs/demo/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -42,6 +43,17 @@ jobs:
       - run: ranklens-lab demo --out runs/demo
       - run: python -m playwright install --with-deps chromium
       - run: python scripts/check_ui.py
+
+  frameworks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "pytest>=8,<10" "langchain-core>=1,<2" "llama-index-core>=0.14,<0.15" .
+      - run: python -m pytest -q -o pythonpath= tests/test_frameworks.py tests/test_integrations.py
+      - run: python examples/frameworks.py
 
   optional-models:
     runs-on: ubuntu-latest

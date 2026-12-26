@@ -390,6 +390,7 @@ function select(id, name, options) {
 function render() {
   if (location.hostname === "huang-yuchi.github.io") {
     $("public-demo").hidden = false;
+    $("study-link").textContent = zh ? "为什么重排会让效果变差？" : "Why reranking can hurt";
     $("try-demo").textContent = zh
       ? "9 条自编示例 · 试着找出哪些问题真的退步了。评分只保留在你的浏览器里。"
       : "9 synthetic queries · Which results really got worse? Grades stay in your browser.";

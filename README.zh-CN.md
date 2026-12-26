@@ -6,6 +6,10 @@
 
 RankLens Lab 帮你对比两版检索结果，逐条查看排名变化，复核疑似漏标的文档，再把确认过的样本用于训练。适合做知识库问答、企业搜索、检索算法实验的开发者。基础功能只需要 Python 3.10 或更高版本，不用 API Key、显卡或数据库。
 
+**[技术文章｜为什么给 RAG 加了 Reranker，效果反而变差了？](https://huang-yuchi.github.io/ranklens-lab/reranking.html)**　用实际的 300 条测试查询，追踪平均分背后的 33 条改善和 30 条退步，附分组图和复现代码。
+
+**[接入 LangChain、LlamaIndex、Dify 和 RAGFlow](docs/integrations.md#中文快速上手)**　既能直接读取 Python 检索对象，也能在本地导入保存的响应文件。无需提交平台密钥。
+
 ![中文检索评测工作台，筛选退步问题并对比原始证据](docs/report-zh.png)
 
 **免安装体验**　下载仓库 ZIP，解压后双击 [docs/index.html](docs/index.html)，即可查看示例并体验盲审。在 GitHub 文件页上直接点击会显示源代码。
@@ -13,7 +17,7 @@ RankLens Lab 帮你对比两版检索结果，逐条查看排名变化，复核�
 ## 快速安装
 
 ```sh
-python -m pip install https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.1.0/ranklens_lab-0.1.0-py3-none-any.whl
+python -m pip install https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.2.0/ranklens_lab-0.2.0-py3-none-any.whl
 ranklens-lab demo --out runs/demo
 ```
 

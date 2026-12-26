@@ -36,3 +36,4 @@ logs/
 *.html
 !src/ranklens_lab/assets/report.html
 !docs/index.html
+!docs/reranking.html

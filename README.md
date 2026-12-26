@@ -2,7 +2,7 @@
 
 **Find the queries your new retriever broke. Review them before training on them.**
 
-**[Try the live demo](https://huang-yuchi.github.io/ranklens-lab/?lang=en)** · [简体中文](README.zh-CN.md) · [Benchmark](docs/benchmark.md) · [Download](https://github.com/Huang-Yuchi/ranklens-lab/releases/latest) · [Contributing](CONTRIBUTING.md)
+**[Try the live demo](https://huang-yuchi.github.io/ranklens-lab/?lang=en)** · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md) · [Benchmark](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md) · [Download](https://github.com/Huang-Yuchi/ranklens-lab/releases/latest) · [Contributing](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/CONTRIBUTING.md)
 
 [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
@@ -11,17 +11,25 @@ actual passages behind each change, and turn reviewed decisions into pairwise
 training data. The core runs on Python 3.10+ with **zero runtime dependencies**.
 No API key, notebook, database or web server required.
 
-![Comparison of two retrieval runs with query-level evidence and a possible missing label](docs/report.png)
+**Using LangChain, LlamaIndex, Dify or RAGFlow?** [Import your first run](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md)
+from live Python objects or saved responses. No framework dependency is required
+for local JSON imports.
+
+[Why can a reranker hurt retrieval?](https://huang-yuchi.github.io/ranklens-lab/reranking.html)
+Follow the 33 gains and 30 losses hidden behind a one-point improvement in
+Hit@1. The article includes charts, reproducible code and an English abstract.
+
+![Comparison of two retrieval runs with query-level evidence and a possible missing label](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/report.png)
 
 **Try a blind review** · [Grade three passages](https://huang-yuchi.github.io/ranklens-lab/?lang=en#review)
 before revealing which one each system ranked first. To work offline, download the repository ZIP, extract it and open
-[`docs/index.html`](docs/index.html) locally. The sample uses synthetic inputs.
+[`docs/index.html`](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/index.html) locally. The sample uses synthetic inputs.
 GitHub's file viewer shows the source. Run the commands below to use your own data.
 
 ## Quick install
 
 ```sh
-python -m pip install https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.1.0/ranklens_lab-0.1.0-py3-none-any.whl
+python -m pip install https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.2.0/ranklens_lab-0.2.0-py3-none-any.whl
 ranklens-lab demo --out runs/demo
 ```
 
@@ -46,9 +54,9 @@ The similarly named PyPI project `ranklens` is unrelated.
 2. Open **Blind review** to grade shuffled passages. Export decisions before
    closing. Use `?lang=zh#review` for a Chinese blind pass.
 3. Change the judgments in a new file and compare again. Keep evaluation and
-   training queries separate. [Follow the walkthrough](docs/format.md).
+   training queries separate. [Follow the walkthrough](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md).
 
-A single average hides both types of failure. In one [SciFact experiment](docs/benchmark.md),
+A single average hides both types of failure. In one [SciFact experiment](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md),
 reranking ten results fixed **33** first-place misses but lost **30** existing
 hits. A selective policy scored 770 instead of 3,000 pairs. These results
 depend on the corpus, model and score scale.
@@ -74,8 +82,8 @@ This writes a self-contained review page, machine-readable `report.json` and a
 `summary.md` suitable for CI. **Keep generated reports private** if they contain
 sensitive questions or text. The browser processes grades locally.
 
-Already have a TREC run? [Import TREC](docs/trec.md). For existing minBERT or
-LabPilot logs, see [project adapters](docs/import.md).
+Already have a TREC run? [Import TREC](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/trec.md). For existing minBERT or
+LabPilot logs, see [project adapters](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/import.md).
 
 ## Python in six lines
 
@@ -96,13 +104,14 @@ CPU model, reload it, rerank a separate set of queries and generate a report.
 
 | Task | Command | Guide |
 | --- | --- | --- |
-| Compare rankings or block a regression in CI | `compare` | [Metrics, files and exit codes](docs/format.md) |
-| Review disputed results | `review` | [Blind review](docs/review.md) |
-| Change chunk sizes without relabeling every passage | `chunk` | [Evidence spans](docs/evidence.md) |
-| Run BM25, TF-IDF, cosine, hybrid retrieval or fusion | `search`, `fuse` | [Retrieval](docs/retrieval.md) |
-| Create pairs and a separate human review queue | `mine` | [Data workflow](docs/format.md) |
-| Train a CPU ranker, cross-encoder or distilled student | `train` | [Training](docs/training.md) |
-| Skip expensive scoring on strong baseline hits | `rerank`, `sweep` | [Budget experiments](docs/benchmark.md) |
+| Import LangChain, LlamaIndex, Dify or RAGFlow | `import-run` | [Adapters and CLI](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md) |
+| Compare rankings or block a regression in CI | `compare` | [Metrics, files and exit codes](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md) |
+| Review disputed results | `review` | [Blind review](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/review.md) |
+| Change chunk sizes without relabeling every passage | `chunk` | [Evidence spans](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/evidence.md) |
+| Run BM25, TF-IDF, cosine, hybrid retrieval or fusion | `search`, `fuse` | [Retrieval](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/retrieval.md) |
+| Create pairs and a separate human review queue | `mine` | [Data workflow](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md) |
+| Train a CPU ranker, cross-encoder or distilled student | `train` | [Training](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/training.md) |
+| Skip expensive scoring on strong baseline hits | `rerank`, `sweep` | [Budget experiments](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md) |
 
 For a pretrained embedding model install `python -m pip install ".[dense]"`.
 For Transformer training install `python -m pip install ".[neural]"`. Both paths
@@ -116,5 +125,5 @@ generated answer is true or whether a missing document exists elsewhere in
 your knowledge base. Its reference retrievers hold the corpus in memory.
 For large indexes, keep your existing search service and export rankings.
 
-[MIT](LICENSE) for this repository's original code and examples. External
-models and datasets have their own terms. [Release notes](CHANGELOG.md).
+[MIT](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/LICENSE) for this repository's original code and examples. External
+models and datasets have their own terms. [Release notes](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/CHANGELOG.md).

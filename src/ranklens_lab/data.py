@@ -37,6 +37,13 @@ def _float(token):
     return value
 
 
+def read_json(path: str | Path):
+    with Path(path).open(encoding="utf-8-sig") as stream:
+        return json.load(
+            stream, object_pairs_hook=_unique, parse_constant=_invalid, parse_float=_float
+        )
+
+
 def read_jsonl(path: str | Path) -> list[dict]:
     records = []
     with Path(path).open(encoding="utf-8-sig") as stream:

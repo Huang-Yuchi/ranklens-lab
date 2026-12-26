@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>为什么给 RAG 加了 Reranker，效果反而变差了？｜RankLens Lab</title>
+  <meta name="description" content="在 SciFact 的 300 个测试查询上，BERT 重排找回 33 个首位命中，又丢掉 30 个。用三组随机种子、逐条排名和可复现代码，分析什么时候应该跳过重排。">
+  <meta name="theme-color" content="#182642">
+  <link rel="canonical" href="https://huang-yuchi.github.io/ranklens-lab/reranking.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="为什么给 RAG 加了 Reranker，效果反而变差了？">
+  <meta property="og:description" content="从 33 条改善和 30 条退步出发，复盘 BM25 与 BERT 在同一批候选上的得失。">
+  <meta property="og:url" content="https://huang-yuchi.github.io/ranklens-lab/reranking.html">
+  <meta property="og:image" content="https://huang-yuchi.github.io/ranklens-lab/report-zh.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root {
+      --ink:#182642; --muted:#52627d; --accent:#4143bf; --line:#dae1ee;
+      --up:#04705d; --down:#bb3c37; --tint:#f4f6fc;
+      font:17px/1.85 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+      font-variant-numeric:tabular-nums; color:var(--ink); background:white;
+    }
+    * {box-sizing:border-box}
+    body,figure,h1,h2,h3,p,ul,ol {margin:0}
+    p + p,pre + p,figure + p,ul + p {margin-top:1em}
+    body {overflow-wrap:anywhere}
+    a {color:var(--accent);text-underline-offset:4px;text-decoration-thickness:1px}
+    a:hover {text-decoration-thickness:2px}
+    :focus-visible {outline:3px solid #7f83f7;outline-offset:4px}
+    header {border-bottom:1px solid var(--line)}
+    nav,.brand,.links,footer {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+    nav,footer {justify-content:space-between;width:min(1060px,92%);margin:auto;padding:16px 0}
+    nav a,footer a {font-size:15px;text-decoration:none;font-weight:600}
+    nav a:hover,footer a:hover {text-decoration:underline}
+    .brand {font-size:20px;font-weight:760;letter-spacing:-.045em;gap:8px;color:var(--ink)}
+    .brand svg {color:var(--accent)}
+    article {max-width:828px;padding:0 24px 44px;margin:auto}
+    .hero {padding:clamp(36px,7vw,74px) 0 10px}
+    .eyebrow {font-size:13px;font-weight:700;letter-spacing:.09em;color:var(--accent)}
+    h1 {font-size:clamp(28px,5vw,46px);line-height:1.3;letter-spacing:-.035em;margin:12px 0 20px;text-wrap:balance}
+    .lead {font-size:1.15rem;line-height:1.75}
+    .abstract {font-size:15px;line-height:1.6;color:var(--muted);border-left:3px solid var(--line);padding-left:1em;margin-top:14px}
+    h2 {font-size:clamp(22px,3.5vw,28px);font-weight:720;line-height:1.45;margin:2em 0 .65em;letter-spacing:-.02em}
+    h3 {font-size:1.11rem;margin:1.6em 0 .6em;line-height:1.5}
+    .links {margin-top:22px;gap:12px}
+    .button {background:var(--accent);color:white;padding:9px 17px;border-radius:8px;font-size:15px;text-decoration:none;font-weight:620}
+    .button:hover {background:#28299c}
+    .links a:not(.button) {font-size:15px}
+    .formula {padding:14px 16px;border-radius:9px;background:var(--tint);color:#292f88;font-weight:650;text-align:center}
+    figure {border:1px solid var(--line);padding:24px;border-radius:14px;margin:24px 0}
+    figcaption {font-size:1rem;font-weight:700;line-height:1.5}
+    .note {font-size:14px;color:var(--muted);line-height:1.7;margin-top:12px}
+    .split {display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:20px 0}
+    .group {background:var(--tint);border-radius:10px;padding:16px}
+    .group b {display:block;font-size:15px}
+    .group small {color:var(--muted);font-size:14px}
+    .track {display:grid;grid-template-columns:5em 1fr;gap:8px;align-items:center;font-size:14px;margin-top:9px}
+    .track i {height:13px;display:block;width:var(--size);background:currentColor;border-radius:3px}
+    .up {color:var(--up)}
+    .down {color:var(--down)}
+    .up,.down {font-weight:700}
+    .net {margin-top:12px;border-top:1px solid var(--line);padding-top:9px;font-size:15px}
+    table {border-collapse:collapse;width:100%;margin-top:15px;font-size:15px;line-height:1.5}
+    th,td {padding:12px 7px;text-align:right;border-bottom:1px solid var(--line)}
+    th {font-size:14px;color:var(--muted)}
+    td:first-child,th:first-child {text-align:left}
+    tr.highlight {background:#eaf8f3;font-weight:700;color:#005346}
+    .cost {display:flex;align-items:center;gap:12px;line-height:1.4;font-size:14px;margin-top:18px}
+    .cost b {width:6em}
+    .cost span {flex:1;background:#edf0f7;border-radius:4px}
+    .cost i {background:var(--accent);width:var(--size);display:block;height:18px;border-radius:4px}
+    .cost em {font-style:normal;text-align:right;width:4em}
+    .cost + .cost i {background:var(--up)}
+    code {font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+    pre {padding:18px;background:#182642;color:#f4f7ff;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:15px;tab-size:4}
+    li+li {margin-top:.8em}
+    ol,ul {padding-left:1.35em}
+    li::marker {color:var(--accent);font-weight:700}
+    .closing {margin-top:2.25em;background:var(--tint);padding:24px 26px;border-radius:14px}
+    .closing h2 {margin:0 0 10px;font-size:22px}
+    footer {border-top:1px solid var(--line);font-size:14px;color:var(--muted);padding-bottom:32px}
+    @media(max-width:650px) {
+      :root {font-size:16px}
+      article {padding:0 17px 28px}
+      nav,footer {gap:12px}
+      nav .brand {font-size:17px}
+      nav a {font-size:14px}
+      .split {grid-template-columns:1fr;gap:12px}
+      .group {padding:12px}
+      figure,.closing {padding:15px}
+      .table-box {padding:15px 0;border:none;border-top:1px solid var(--line);border-radius:0}
+      td,th {padding:10px 3px;font-size:13px}
+      th:first-child {width:27%}
+      .lead {font-size:1.08rem}
+      h1 span {display:inline-block}
+      pre {padding:14px;font-size:14px}
+      .cost {gap:6px;font-size:13px}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <nav aria-label="导航">
+    <a class="brand" href="./?lang=zh">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round">
+        <circle cx="14.5" cy="14.5" r="11.5" stroke-width="3.6"/>
+        <path d="M23 23l7 7" stroke-width="4.5"/><path d="M9 18v-3m5.5 3v-8m5.5 8v-5" stroke-width="2.8"/>
+      </svg>RankLens Lab
+    </a>
+    <a href="https://github.com/Huang-Yuchi/ranklens-lab">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <article>
+    <div class="hero">
+      <div class="eyebrow">检索实验笔记　/　SCIFACT</div>
+      <h1><span>为什么给 RAG 加了</span> <span>Reranker，</span><span>效果反而变差了？</span></h1>
+      <p class="lead">原先能在第一条找到证据的 160 个问题，加上 BERT 重排后，有 30 个掉出了第一名。与此同时，模型又救回了另外 33 个。只看平均分，你会看到一次小幅提升，却看不到这 63 个问题发生了什么。</p>
+      <div class="links">
+        <a class="button" href="./?lang=zh">打开交互示例</a>
+        <a href="#reproduce">跳到实验复现 ↓</a>
+      </div>
+    </div>
+    <p class="abstract" lang="en"><strong>English abstract.</strong> On 300 SciFact queries, one BERT run gained 33 first-place hits and lost 30. Splitting by the BM25 score gap exposed opposite effects. An exploratory selective policy scored 770 of 3,000 pairs. The same test queries were reused across three training seeds.</p>
+
+    <h2>第一步，把平均分拆回每一道题</h2>
+    <p>设想你的知识库助手只引用排名第一的资料。用户问“怎样清缓存，同时保留模型权重”，检索器找到了一段正确说明。重排模型却把一篇讲“彻底清理缓存和权重”的文章推上第一。两段话的关键词都很相似，只有一段符合用户的限制条件。</p>
+    <p>这是<a href="./?lang=zh#review">盲审演示</a>中的自编案例。下面的统计来自真实的 SciFact 检索实验。我们只测检索阶段，第一名是否命中标注证据用 <strong>Hit@1</strong> 衡量。生成模型最终能否正确回答，还需要另做评测。</p>
+    <p>先用 BM25 从 5,183 篇文档里为每个问题取出前十条。再把查询和每篇候选文档一起交给 BERT，让它给每个句对打分，按新分数重新排序。两套系统看到的是完全相同的候选文档。</p>
+    <p class="formula">Hit@1 的变化 =（新增命中数 − 丢失命中数）÷ 查询总数</p>
+    <p>随机种子 42 这一轮，300 个问题的首位命中数从 160 个变成 163 个，净增 3 个。换成种子 2026，新增 36 个、丢失 46 个，首位命中数降到了 150 个。<strong>同一个方法，连改进的方向都可能改变。</strong></p>
+    <p>还有 57 个问题的标注证据根本没进前十。这 57 个问题应该先检查召回、语料和标注。对同一批候选反复重排，无法把缺席的文档排进来。</p>
+
+    <h2>第二步，找出哪些问题不值得重排</h2>
+    <p>原检索器可能已经给出了一条线索。假如 BM25 第一名远远领先第二名，改动第一名的风险有多大？先计算两个分数的差值 <strong>Δ = s₁ − s₂</strong>，再按分差把测试查询分为两组，分别统计全部重排前十条的得失。</p>
+    <figure>
+      <figcaption>同一个重排器，在两组问题上的作用相反</figcaption>
+      <div class="split">
+        <div class="group">
+          <b>分差 ≥ 5　·　146 个查询</b>
+          <small>原本命中 121 个（82.9%）</small>
+          <div class="track up">新增 4<i style="--size:13.3333%" aria-hidden="true"></i></div>
+          <div class="track down">丢失 17<i style="--size:56.6667%" aria-hidden="true"></i></div>
+          <div class="net down">净减少 13 个首位命中</div>
+        </div>
+        <div class="group">
+          <b>分差 &lt; 5　·　154 个查询</b>
+          <small>原本命中 39 个（25.3%）</small>
+          <div class="track up">新增 29<i style="--size:96.6667%" aria-hidden="true"></i></div>
+          <div class="track down">丢失 13<i style="--size:43.3333%" aria-hidden="true"></i></div>
+          <div class="net up">净增加 16 个首位命中</div>
+        </div>
+      </div>
+      <p class="note">种子 42。条长代表相同口径的查询数量，满格为 30 条。分组依据只取自重排前的 BM25 分数。</p>
+    </figure>
+    <p>大分差组本来就有 121 个问题排对了，最多只能再多命中 25 个，却有 121 个可能被改错。小分差组原本只命中 39 个，留给模型改善的空间更大。把两组合在一起，净增的 3 个恰好掩盖了这层差异。</p>
+    <p>接下来做一个简单的选择。<strong>第一、二名分差至少为 5 时，直接沿用 BM25 排名。其余问题交给 BERT，只重排前五条，第六至第十条保持原位。</strong> 这里的两个 5 含义不同，一个控制哪些问题需要重排，另一个控制需要给多少篇文档打分。</p>
+
+    <h2>第三步，把两个改动分开测</h2>
+    <p>想知道收益究竟来自跳过高分差问题，还是缩短重排列表，可以把两项改动分别打开和关闭。除了第一名，再看 nDCG@10。它会给靠前的相关文档更高权重，因此能区分证据掉到第二名和掉到第十名的情况。</p>
+    <figure class="table-box">
+      <figcaption>相同的 300 个查询，三次训练的算术平均</figcaption>
+      <table aria-label="候选深度与跳过策略对比">
+        <thead><tr><th scope="col">策略</th><th scope="col">打分句对</th><th scope="col">Hit@1</th><th scope="col">nDCG@10</th></tr></thead>
+        <tbody>
+          <tr><td>BM25</td><td>0</td><td>53.33%</td><td>0.6617</td></tr>
+          <tr><td>全量前十</td><td>3,000</td><td>53.44%</td><td>0.6635</td></tr>
+          <tr><td>全量前五</td><td>1,500</td><td>56.67%</td><td>0.6774</td></tr>
+          <tr><td>选择性前十</td><td>1,540</td><td>59.11%</td><td>0.6901</td></tr>
+          <tr class="highlight"><td>选择性前五</td><td>770</td><td>60.22%</td><td>0.6928</td></tr>
+        </tbody>
+      </table>
+      <div class="cost"><b>全量前十</b><span aria-hidden="true"><i style="--size:100%"></i></span><em>3,000</em></div>
+      <div class="cost"><b>选择性前五</b><span aria-hidden="true"><i style="--size:25.6667%"></i></span><em>770</em></div>
+      <p class="note">全量前五和选择性前十通过保存的分数回放。其他策略实际运行。种子为 42、11711、2026，打分句对数按单轮计算。</p>
+    </figure>
+    <p>最有意思的对比是中间两行。全量前五和选择性前十只相差 40 次句对打分，后者的首位命中率却高出 2.44 个百分点。这一批问题上，<strong>把计算用在哪些问题上</strong>，比给所有问题统一减半更值得关注。</p>
+    <p>选择性前五一共打分 154 × 5 = 770 次，较全量前十少 74.3%。这不能直接换算成延迟降幅。以种子 42 为例，在一台搭载 RTX 4060 Laptop 8 GB 的电脑上，计入 BM25 检索和重排的 P95 耗时从 73.51 毫秒降到 42.08 毫秒。这里没有计入建索引、模型加载和网络开销，也没有并发压测。</p>
+
+    <h2>别急着上线，先看三条反例</h2>
+    <p>下面三个查询在三次训练中都出现了相同的名次变化。表格列的是最靠前的已标注相关文档在各方案中的名次，数字越小越好。</p>
+    <figure class="table-box">
+      <figcaption>SciFact 测试查询的证据名次</figcaption>
+      <table aria-label="三个实际查询排名变化">
+        <thead><tr><th scope="col">查询 ID</th><th scope="col">分差</th><th scope="col">BM25</th><th scope="col">全量前十</th><th scope="col">选择性前五</th></tr></thead>
+        <tbody>
+          <tr><td>386</td><td>13.88</td><td>1</td><td>2</td><td class="up">1</td></tr>
+          <tr><td>702</td><td>7.78</td><td>3</td><td>1</td><td class="down">3</td></tr>
+          <tr><td>312</td><td>0.66</td><td>7</td><td>1</td><td class="down">7</td></tr>
+        </tbody>
+      </table>
+    </figure>
+    <ul>
+      <li><strong>386 号</strong>的标注证据原本就在第一。全量重排把原本第十的文档推到榜首，跳过重排保住了这次命中。</li>
+      <li><strong>702 号</strong>提醒我们分差大也可能排错。BERT 本可以把第三名提到第一，跳过重排让这次机会消失了。</li>
+      <li><strong>312 号</strong>的分差很小，模型确实被调用了。可证据在第七名，模型只看前五，永远轮不到它。这里该检查的是候选深度。</li>
+    </ul>
+    <p>还有一类更隐蔽的变化。种子 42 的小分差组里，前十重排和前五重排都新增了 29 个命中。按查询 ID 对齐才发现，只有 24 个相同。缩短列表丢掉了其中 5 个，又从其他查询补回 5 个。<strong>总量没变，受影响的人却变了。</strong></p>
+    <p>这些变化都以已有标注为准。遇到未标注的新首位，应当把两版候选合并、打乱顺序，先看正文能不能回答问题。把所有未标注文档直接当作负例，可能让下一轮训练惩罚原本有用的证据。</p>
+
+    <h2 id="reproduce">如何复现这次实验</h2>
+    <p>在 Python 3.10 及以上的虚拟环境中打开<a href="https://github.com/Huang-Yuchi/ranklens-lab">项目源码</a>根目录。按数据集使用条款取得 <a href="https://github.com/beir-cellar/beir/wiki/Datasets-available">BEIR 的 SciFact 压缩包</a>，把文件放在根目录。下面的命令会下载预训练模型；已有本地模型可将其 ID 替换为目录。</p>
+    <pre><code>python -m pip install ".[neural]"
+python scripts/scifact.py scifact.zip --base-model google-bert/bert-base-uncased --seed 42 --out runs/s42</code></pre>
+    <p>脚本用 809 条训练查询构建排序样本，每条取一个正例和一个高排名未标注候选作为弱负例，训练一轮。每批 4 个三元组，输入最多 128 个词元。模型学习让正例得分高于负例。未标注候选可能相关，长文也可能被截断，这两点都值得在下一轮单独检查。</p>
+    <p>打开 <code>runs/s42/bert-top1/index.html</code> 和 <code>runs/s42/adaptive-top1/index.html</code>，搜索上面的查询 ID。复现其他种子时，把种子值和输出目录一起改掉。要单独比较两项改动，可以用已有分数回放，无需再次训练。</p>
+    <pre><code>ranklens-lab sweep --queries runs/s42/queries.jsonl --baseline runs/s42/bm25.jsonl --scored runs/s42/bert.jsonl --depths 5 10 --margins 5 --output runs/s42/policies.jsonl</code></pre>
+    <p>如何验证分组的得失？把下面的代码保存为 Python 文件，在项目根目录运行。它直接读取每条查询的原始分数和人工标注。</p>
+    <pre><code>from pathlib import Path
+from ranklens_lab import read_jsonl
+
+root = Path("runs/s42")
+
+def load(name):
+    rows = read_jsonl(root / f"{name}.jsonl")
+    return {row["id"]: row for row in rows}
+
+queries = load("queries")
+before, after = load("bm25"), load("bert")
+assert queries.keys() == before.keys() == after.keys()
+
+for high in (True, False):
+    total = gained = lost = 0
+    for key, case in queries.items():
+        scores = before[key]["scores"]
+        if (scores[0] - scores[1] &gt;= 5) != high:
+            continue
+        total += 1
+        labels = case["qrels"]
+        old = labels.get(before[key]["ranking"][0], 0) &gt; 0
+        new = labels.get(after[key]["ranking"][0], 0) &gt; 0
+        gained += new and not old
+        lost += old and not new
+    print(high, total, gained, lost)</code></pre>
+    <p class="note">种子 42 的输出依次为 <code>True 146 4 17</code> 和 <code>False 154 29 13</code>。代码针对这个实验里每条查询均有十个候选的情况。训练设备、模型版本与数值精度可能影响重跑结果。</p>
+    <h2>如果换成你自己的知识库</h2>
+    <p>先冻结一批没看过的测试查询。然后在独立开发集上，按业务场景分别查看分差和退步率，挑选重排深度和跳过阈值。BM25 的分数受语料和分词影响，不能把 5 直接搬到另一套索引，更不能套用到余弦相似度上。</p>
+    <p>本次策略是在看过首轮测试结果后提出的。三次训练都复用了同样的 300 道题，无法消除看过测试结果带来的选择偏差。首轮全量重排的 nDCG@10 虽然提高了 0.0051，配对 Bootstrap 的 95% 区间却是 [−0.0214, +0.0312]。上线前还需要独立数据和更强的通用重排器作为对照。</p>
+    <p>最后再问一个更贴近产品的问题。用户会直接看到第一条，还是生成模型会同时阅读前五条？前一种场景值得重点检查首位退步。后一种场景还需要看固定上下文预算下召回了多少关键证据，以及最终回答有没有用到这些证据。</p>
+    <aside class="closing">
+      <h2>你可以先复核两条退步记录</h2>
+      <p>打开示例，点击“丢失命中”。试着分辨哪些结果确实违反了用户要求，哪些可能只是漏标。演示使用 9 条自编问题，可以直接在浏览器中完成。</p>
+      <div class="links">
+        <a class="button" href="./?lang=zh">在线体验 RankLens Lab</a>
+        <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md">接入自己的检索结果 ↗</a>
+      </div>
+    </aside>
+  </article>
+</main>
+<footer>
+  <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md" lang="en">Experiment protocol &amp; results</a>
+  <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md">中文使用指南 ↗</a>
+</footer>
+</body>
+</html>

@@ -3,4 +3,5 @@ recursive-include docs *.md *.png
 recursive-include scripts *.py
 recursive-include examples *.py
 include docs/index.html
+include docs/reranking.html
 recursive-include tests *.py
