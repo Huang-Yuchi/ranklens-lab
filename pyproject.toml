@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ranklens-lab"
-version = "0.4.0"
+version = "0.5.0"
 description = "Budgeted reranking, paired retrieval evaluation and regression checks for RAG"
 readme = "README.md"
 license = "MIT"
@@ -25,7 +25,10 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/Huang-Yuchi/ranklens-lab"
-Demo = "https://huang-yuchi.github.io/ranklens-lab/results.html"
+Demo = "https://huang-yuchi.github.io/ranklens-lab/comparison.html"
+"Benchmark dashboard" = "https://huang-yuchi.github.io/ranklens-lab/results.html"
+"MLP router" = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/mlp.md"
+"Controlled experiments" = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/controlled.md"
 "Report viewer" = "https://huang-yuchi.github.io/ranklens-lab/viewer.html"
 "Blind review" = "https://huang-yuchi.github.io/ranklens-lab/"
 "Transfer study" = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/transfer.md"
@@ -37,6 +40,7 @@ Integrations = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integ
 Article = "https://huang-yuchi.github.io/ranklens-lab/reranking.html"
 
 [project.optional-dependencies]
+router = ["torch>=2.6"]
 neural = ["torch>=2.6", "transformers>=4.44,<5", "safetensors>=0.4"]
 dense = ["sentence-transformers>=3,<6"]
 dev = ["build>=1.2", "pytest>=8,<10", "ruff>=0.11,<1", "twine>=6"]

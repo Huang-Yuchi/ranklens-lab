@@ -15,6 +15,8 @@ from .metrics import score
 from .retrieval import Scorer, _number, tokenize
 
 _VERSION = "ranklens_lab.router.v1"
+_MLP_VERSION = "ranklens_lab.router.mlp.v1"
+_MAX_HIDDEN = 256
 _FEATURES = (
     "log_query_tokens",
     "asinh_top_score",
@@ -45,7 +47,7 @@ def _finite(value):
     return type(value) in (int, float) and -1e100 <= value <= 1e100
 
 
-def _settings(depths, k, alpha):
+def _settings(depths, k):
     if (
         not isinstance(depths, (tuple, list))
         or not 1 <= len(depths) <= _MAX_ACTIONS
@@ -55,8 +57,6 @@ def _settings(depths, k, alpha):
         raise ValueError(f"depths must contain 1..{_MAX_ACTIONS} distinct integers of at least 2")
     if type(k) is not int or k < 1:
         raise ValueError("k must be a positive integer")
-    if not _finite(alpha) or alpha <= 0:
-        raise ValueError("alpha must be positive and finite (at most 1e100)")
 
 
 def _features(text, row):
@@ -147,7 +147,21 @@ def fit_router(
     positive label outside the candidate pool still gives a training example
     with zero gain. Queries without positives do not define nDCG.
     """
-    _settings(depths, k, alpha)
+    if not _finite(alpha) or alpha <= 0:
+        raise ValueError("alpha must be positive and finite (at most 1e100)")
+    model, columns, targets = _calibration(queries, baseline, scored, depths, k)
+    lower = _cholesky(columns, alpha)
+    return {
+        "format": _VERSION,
+        "alpha": alpha,
+        **model,
+        "heads": [_head(columns, lower, ys) for ys in targets],
+    }
+
+
+def _calibration(queries, baseline, scored, depths, k):
+    """Build identical feature columns, prefix targets and split guards for both routers."""
+    _settings(depths, k)
     depths = sorted(depths)
     texts = validate_queries(queries)
     validate_runs(baseline, queries=texts)
@@ -178,20 +192,17 @@ def fit_router(
         means.append(mean)
         scales.append(scale)
         columns.append([(x - mean) / scale for x in col])
-    lower = _cholesky(columns, alpha)
-    return {
-        "format": _VERSION,
+    model = {
         "k": k,
-        "alpha": alpha,
         "depths": depths,
         "features": list(_FEATURES),
         "mean": means,
         "scale": scales,
-        "heads": [_head(columns, lower, ys) for ys in targets],
         "fitted_ids": sorted(map(_fingerprint, texts)),
         "fitted_queries": sorted(_queries(texts)),
         "n_train": len(inputs),
     }
+    return model, columns, targets
 
 
 def _check_model(model):
@@ -202,31 +213,44 @@ def _check_model(model):
             and len(set(values)) == len(values)
         )
 
-    def vector(values):
+    def vector(values, size):
+        return isinstance(values, list) and len(values) == size and all(map(_finite, values))
+
+    def layer(heads, rows, cols):
         return (
-            isinstance(values, list) and len(values) == len(_FEATURES) and all(map(_finite, values))
+            isinstance(heads, list)
+            and len(heads) == rows
+            and all(
+                isinstance(h, dict)
+                and _finite(h.get("intercept"))
+                and vector(h.get("weights"), cols)
+                for h in heads
+            )
         )
 
-    if not isinstance(model, dict) or model.get("format") != _VERSION:
+    if not isinstance(model, dict) or model.get("format") not in (_VERSION, _MLP_VERSION):
         raise ValueError("unknown router format")
     depths = model.get("depths")
-    _settings(depths, model.get("k"), model.get("alpha"))
+    _settings(depths, model.get("k"))
+    size = len(_FEATURES)
+    if model["format"] == _MLP_VERSION:
+        hidden = model.get("hidden")
+        if not isinstance(hidden, list) or not 1 <= len(hidden) <= _MAX_HIDDEN:
+            raise ValueError("invalid router hidden layer")
+        if not layer(hidden, len(hidden), size):
+            raise ValueError("invalid router hidden weights")
+        size = len(hidden)
+    elif not _finite(model.get("alpha")) or model["alpha"] <= 0:
+        raise ValueError("invalid router alpha")
     heads, ids = model.get("heads"), model.get("fitted_ids")
     queries = model.get("fitted_queries")
     if (
         model.get("features") != list(_FEATURES)
-        or not vector(model.get("mean"))
-        or not vector(model.get("scale"))
+        or not vector(model.get("mean"), len(_FEATURES))
+        or not vector(model.get("scale"), len(_FEATURES))
         or min(model["scale"]) <= 0
         or depths != sorted(depths)
-        or not isinstance(heads, list)
-        or len(heads) != len(depths)
-        or any(
-            not isinstance(h, dict)
-            or not _finite(h.get("intercept"))
-            or not vector(h.get("weights"))
-            for h in heads
-        )
+        or not layer(heads, len(depths), size)
         or not digests(ids)
         or not digests(queries)
         or not 1 <= len(queries) <= len(ids)
@@ -274,6 +298,8 @@ def predict(
             max(-5, min(5, (value - mean) / scale))
             for value, mean, scale in zip(features, model["mean"], model["scale"], strict=True)
         ]
+        if model["format"] == _MLP_VERSION:
+            x = [math.tanh(h["intercept"] + _dot(x, h["weights"])) for h in model["hidden"]]
         for depth, h in zip(model["depths"], model["heads"], strict=True):
             gain = h["intercept"] + _dot(x, h["weights"])
             gains[min(depth, n)] = max(-1.0, min(1.0, gain))

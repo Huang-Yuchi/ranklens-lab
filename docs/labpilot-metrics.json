@@ -1,0 +1,86 @@
+{
+  "rag": {
+    "dense": {
+      "n": 21,
+      "hit1": 17,
+      "hit3": 18,
+      "ref_cited": 18,
+      "valid": 21,
+      "scored_pairs": 0,
+      "reranked": 0,
+      "fallbacks": 0,
+      "evidence_changed": 0,
+      "median_seconds": 2.631128,
+      "prompt_tokens": 23820,
+      "generated_tokens": 2817,
+      "ai_mean": 1.5238095238095237,
+      "ai_both_full": 9
+    },
+    "adaptive": {
+      "n": 21,
+      "hit1": 17,
+      "hit3": 18,
+      "ref_cited": 18,
+      "valid": 21,
+      "scored_pairs": 10,
+      "reranked": 4,
+      "fallbacks": 0,
+      "evidence_changed": 2,
+      "median_seconds": 2.936478,
+      "prompt_tokens": 23820,
+      "generated_tokens": 2866,
+      "ai_mean": 1.5476190476190477,
+      "ai_both_full": 10
+    },
+    "full": {
+      "n": 21,
+      "hit1": 11,
+      "hit3": 16,
+      "ref_cited": 14,
+      "valid": 19,
+      "scored_pairs": 210,
+      "reranked": 21,
+      "fallbacks": 0,
+      "evidence_changed": 21,
+      "median_seconds": 2.976795,
+      "prompt_tokens": 24435,
+      "generated_tokens": 2844,
+      "ai_mean": 1.4523809523809523,
+      "ai_both_full": 11
+    }
+  },
+  "blind_review": {
+    "unique": 56,
+    "exact_agreement": 45
+  },
+  "agent": {
+    "dense": {
+      "n": 20,
+      "matched": 7,
+      "valid": 10,
+      "ref": 7,
+      "structural": 7,
+      "pairs": 0,
+      "fallback": 0,
+      "with_search": 10,
+      "completed": 20,
+      "model_calls": 30,
+      "median_seconds": 3.6894
+    },
+    "adaptive": {
+      "n": 20,
+      "matched": 8,
+      "valid": 10,
+      "ref": 8,
+      "structural": 8,
+      "pairs": 2,
+      "fallback": 0,
+      "with_search": 10,
+      "completed": 20,
+      "model_calls": 30,
+      "median_seconds": 3.5751999999999997
+    },
+    "gained": 1,
+    "lost": 0
+  }
+}

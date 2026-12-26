@@ -16,7 +16,7 @@
   const signed = n => (n > 0 ? "+" : "") + n.toFixed(4);
   const docs = {
     en: {
-      lab: "Budget lab", viewer: "Report viewer", review: "Blind review",
+      comparison: "Compare policies", lab: "Budget lab", viewer: "Report viewer", review: "Blind review",
       title: "How far does a reranking budget go?",
       subtitle: "Compare planner time, model inputs and request latency. Each measures a different cost.",
       explore: "Try a budget →", open: "Inspect my report ↗",
@@ -46,7 +46,7 @@
       findings: (a, b, n) => `Of ${n} paired intervals, ${a} favor the router, ${b} favor the control and ${n - a - b} include zero. Each interval resamples whole batches, conditional on one fitted router and batch order.`,
     },
     zh: {
-      lab: "预算实验室", viewer: "报告查看器", review: "盲审演示",
+      comparison: "策略对照", lab: "预算实验室", viewer: "报告查看器", review: "盲审演示",
       title: "同样的重排预算，能做多少事？",
       subtitle: "分别衡量分配预算的时间、模型输入量和请求延迟，观察三种成本如何变化。",
       explore: "调整重排预算 →", open: "查看我的报告 ↗",

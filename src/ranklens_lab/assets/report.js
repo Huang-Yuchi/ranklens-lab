@@ -390,6 +390,8 @@ function select(id, name, options) {
 function render() {
   if (location.hostname === "huang-yuchi.github.io") {
     $("public-demo").hidden = false;
+    $("comparison-link").href = "./comparison.html?lang=" + (zh ? "zh" : "en");
+    $("comparison-link").textContent = zh ? "策略对照 ↗" : "Compare policies ↗";
     $("results-link").href = "./results.html?lang=" + (zh ? "zh" : "en");
     $("results-link").textContent = zh ? "实验总览 ↗" : "Benchmarks ↗";
     $("viewer-link").href = "./viewer.html?lang=" + (zh ? "zh" : "en");

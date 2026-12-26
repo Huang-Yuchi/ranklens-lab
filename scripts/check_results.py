@@ -91,7 +91,7 @@ def check(page, screenshots):
         for _ in range(2):
             page.locator("#lang").click()
             lang = page.locator("html").get_attribute("lang")
-            for name in ("lab", "viewer", "index"):
+            for name in ("comparison", "lab", "viewer", "index"):
                 link = page.locator(f'[data-page="{name}"]').first.get_attribute("href")
                 assert f"{name}.html?lang={lang}" in link
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), (

@@ -2,11 +2,26 @@
 
 **给 RAG 重排设定计算预算，并查清每一次排名变化。** 输入首轮检索结果，系统决定哪些问题可以跳过、哪些值得多看几篇。用自己的标注核对收益，找出平均分掩盖的退步。
 
-[**实验总览**](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=zh) · [打开自己的报告](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=zh) · [在线预算实验室](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh) · [复现实验](docs/transfer.md) · [快速安装](#快速安装) · [English](README.md)
+[**查看 50 项策略对照**](https://huang-yuchi.github.io/ranklens-lab/comparison.html?lang=zh) · [实验总览](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=zh) · [打开自己的报告](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=zh) · [预算实验室](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh) · [快速安装](#快速安装) · [English](README.md)
 
 [![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/) [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
-**[0.4.0 发布说明](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.4.0)** · [下载免安装离线版](https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.4.0/RankLens-Lab-0.4.0-offline.zip)，解压后打开 `RankLens-Lab/START.html`。基础功能只需 Python 3.10+，无需 API Key。
+**[0.5.0 发布说明](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.5.0)** · [下载免安装离线版](https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.5.0/RankLens-Lab-0.5.0-offline.zip)，解压后打开 `RankLens-Lab/START.html`。基础功能只需 Python 3.10+，无需 API Key。
+
+## 预算完全一样时，什么因素改变了排名？
+
+在 ArguAna 上，三种方案都打分 **4,210 次**。按照首轮分差分配时，nDCG@10 为 0.42690。
+只允许跳过或重排十篇时，岭回归得分为 0.42654。允许它再选择重排两篇或五篇后，得分升至
+0.43614。同样的改动在 SCIDOCS 上略有下降。50 项探索性比较经过 Holm 校正后，均未达到 0.05 的显著性阈值。
+
+[![逐批查看五个数据集的打分分配、效果差异与配对置信区间](docs/comparison-zh.png)](https://huang-yuchi.github.io/ranklens-lab/comparison.html?lang=zh&dataset=arguana&control=ridge_flex-ridge_ten)
+
+- **[查看逐题决策](https://huang-yuchi.github.io/ranklens-lab/comparison.html?lang=zh&dataset=arguana&control=ridge_flex-ridge_ten)**。在 124 个批次、3,677 条测试查询上切换对照组，核对[匿名逐题记录](docs/controlled.csv)和[复现方法](docs/controlled.md)。
+- **[训练 MLP 收益预测器](docs/mlp.md)**。运行 `python -m pip install "ranklens-lab[router]"`，训练时选择 `fit-router --predictor mlp`。保存模型后，预算规划无需 PyTorch。五个数据集上，MLP 的五次训练均值都略低于岭回归，因此默认保留岭回归。
+- **[对照论文方法](docs/cutoff.md)**。查看 Greedy-k 和 Choppy Transformer 适配版本在有无共享预算限制时的表现。
+- **[查看 LabPilot 实测](docs/labpilot.md)**。本机 Qwen3 共生成 63 条回答。21 个问题按需打分 10 次，全量线性重排打分 210 次。原始向量检索和按需方案都首位命中 17 次。助手和私人问答记录保留在本地。
+
+## 计算成本和排序质量
 
 | 实际问题 | 测量结果 | 怎么验证 |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-L64YYAV4I5pd+QIE7ztEhMN/cypvHHR/SItEwYjTJUI='; script-src 'sha256-YNwU54Ii0GbFti/U+cOKSudYNncpxacrgeTU1G8lLt4='; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-L64YYAV4I5pd+QIE7ztEhMN/cypvHHR/SItEwYjTJUI='; script-src 'sha256-/xmhPLymn0iaiW7XTQXJENPj17tuwf93/oM3rup8dZU='; img-src data:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RankLens Lab · Retrieval audit</title>
   <meta name="description" content="Compare RAG retrieval runs, inspect lost hits and review passages blind. Interactive English and Chinese demo of RankLens Lab.">
@@ -209,6 +209,7 @@ footer { padding: 18px 0 30px; font-size: 12px; }
   <main class="wrap">
     <aside id="public-demo" hidden>
       <span id="try-demo"></span>
+      <a id="comparison-link" href="./comparison.html">Compare policies</a>
       <a id="results-link" href="./results.html">Benchmarks</a>
       <a id="viewer-link" href="./viewer.html">Report viewer</a>
       <a id="budget-link" href="./lab.html">Budget Lab</a>
@@ -659,6 +660,8 @@ function select(id, name, options) {
 function render() {
   if (location.hostname === "huang-yuchi.github.io") {
     $("public-demo").hidden = false;
+    $("comparison-link").href = "./comparison.html?lang=" + (zh ? "zh" : "en");
+    $("comparison-link").textContent = zh ? "策略对照 ↗" : "Compare policies ↗";
     $("results-link").href = "./results.html?lang=" + (zh ? "zh" : "en");
     $("results-link").textContent = zh ? "实验总览 ↗" : "Benchmarks ↗";
     $("viewer-link").href = "./viewer.html?lang=" + (zh ? "zh" : "en");

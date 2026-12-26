@@ -93,13 +93,27 @@ def _sweep(args):
 
 
 def _fit_router(args):
-    model = routing.fit_router(
+    options = {name: getattr(args, name) for name in ("seed", "hidden", "epochs", "lr", "l2")}
+    supplied = {key: value for key, value in options.items() if value is not None}
+    if args.predictor == "mlp":
+        if args.alpha is not None:
+            raise ValueError("--alpha applies to ridge only. Use --l2 for the MLP.")
+        from .mlp import fit_mlp
+
+        fit = fit_mlp
+    else:
+        if supplied:
+            raise ValueError("MLP parameters require --predictor mlp")
+        fit = routing.fit_router
+        if args.alpha is not None:
+            supplied["alpha"] = args.alpha
+    model = fit(
         read_jsonl(args.queries),
         read_jsonl(args.baseline),
         read_jsonl(args.scored),
         k=args.k,
         depths=args.depths,
-        alpha=args.alpha,
+        **supplied,
     )
     write_text(args.output, json.dumps(model, allow_nan=False, indent=2) + "\n")
     print(f"Fitted {model['depths']} on {model['n_train']} calibration queries")
@@ -314,7 +328,14 @@ def parser():
     p.add_argument("--baseline", type=Path, required=True, help="first-stage scores")
     p.add_argument("--scored", type=Path, required=True, help="complete cross-encoder scores")
     p.add_argument("--depths", nargs="+", type=int, default=[2, 5, 10])
-    p.add_argument("--alpha", type=float, default=20.0, help="ridge penalty")
+    p.add_argument("--predictor", choices=("ridge", "mlp"), default="ridge")
+    p.add_argument("--alpha", type=float, help="ridge penalty (default 20)")
+    mlp = p.add_argument_group("MLP training only, requires ranklens-lab[router]")
+    mlp.add_argument("--seed", type=int, help="initialization seed (42)")
+    mlp.add_argument("--hidden", type=int, help="hidden units (16)")
+    mlp.add_argument("--epochs", type=int, help="full-batch Adam steps (120)")
+    mlp.add_argument("--lr", type=float, help="learning rate (0.01)")
+    mlp.add_argument("--l2", type=float, help="weight penalty (0.001)")
     p.add_argument("-k", "--k", type=int, default=10, help="nDCG target cutoff")
     p.add_argument("--output", type=Path, required=True, help="router JSON")
     p = command("route", _route, "Allocate one hard scoring budget across a batch of queries")

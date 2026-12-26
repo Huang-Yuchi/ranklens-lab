@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.5.0)
+
+- Train a multidepth neural predictor with `fit-router --predictor mlp`. Saved
+  JSON models run without PyTorch. Ridge remains the default.
+- [Inspect 50 paired comparisons](https://huang-yuchi.github.io/ranklens-lab/comparison.html) online or offline, including
+  controls for actual scoring cost and the distribution of prefix lengths.
+- [Compare cutoff policies](docs/cutoff.md) against Greedy-k and a Transformer
+  adapting Choppy to the same batch cap.
+- [Read the LabPilot trial](docs/labpilot.md) with real local retrieval,
+  evidence citations, generation and agent decisions. The separate app,
+  model files, private questions and generated answers stay outside this package.
+
 ## [0.4.0](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.4.0)
 
 - Allocate large queues with `route --solver bounded`. Each plan comes with a

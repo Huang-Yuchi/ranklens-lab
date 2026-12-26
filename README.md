@@ -4,11 +4,28 @@
 a batch of search requests, replay decisions against judgments and trace a
 regression down to the passage that changed rank.
 
-[**Benchmark dashboard**](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=en) · [Open a report](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=en) · [Live budget lab](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en) · [Reproduce](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/transfer.md) · [Quick install](#quick-install) · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md)
+[**Compare 50 experiments**](https://huang-yuchi.github.io/ranklens-lab/comparison.html?lang=en) · [Benchmark dashboard](https://huang-yuchi.github.io/ranklens-lab/results.html?lang=en) · [Open a report](https://huang-yuchi.github.io/ranklens-lab/viewer.html?lang=en) · [Budget lab](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en) · [Quick install](#quick-install) · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md)
 
 [![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/) [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
-**[What’s new in 0.4.0](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.4.0)** · [Download the offline demo](https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.4.0/RankLens-Lab-0.4.0-offline.zip) and open `RankLens-Lab/START.html`. The Python 3.10+ core has no runtime dependencies and needs no API key.
+**[What’s new in 0.5.0](https://github.com/Huang-Yuchi/ranklens-lab/releases/tag/v0.5.0)** · [Download the offline demo](https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.5.0/RankLens-Lab-0.5.0-offline.zip) and open `RankLens-Lab/START.html`. The Python 3.10+ core has no runtime dependencies and needs no API key.
+
+## What changes when every method spends the same budget?
+
+On ArguAna, three policies each scored **4,210 pairs**. A score-gap rule
+reached 0.42690 nDCG@10. Ridge reached 0.42654 with the same skip-or-ten
+choices and 0.43614 when allowed to choose two or five as well. The same
+change in depth options hurt SCIDOCS slightly. No comparison passed the
+Holm-adjusted 0.05 threshold across the 50 exploratory tests.
+
+[![Inspect the five datasets, paired intervals and depths assigned within a batch](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/comparison.png)](https://huang-yuchi.github.io/ranklens-lab/comparison.html?lang=en&dataset=arguana&control=ridge_flex-ridge_ten)
+
+- **[Explore individual decisions](https://huang-yuchi.github.io/ranklens-lab/comparison.html?lang=en&dataset=arguana&control=ridge_flex-ridge_ten)** across 3,677 test queries in 124 batches. [Download the anonymized ledger](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/controlled.csv) or [reproduce the experiments](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/controlled.md).
+- **[Train an MLP router](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/mlp.md)** with `python -m pip install "ranklens-lab[router]"` and `fit-router --predictor mlp`. Saved models plan with standard Python. Ridge stays the default. The five-seed MLP average trailed ridge slightly on each dataset.
+- **[Compare research baselines](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/cutoff.md)** with Greedy-k and a Choppy Transformer adapted to a shared cap. Both constrained and unrestricted results are available.
+- **[Read the LabPilot case study](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/labpilot.md)** on 63 local Qwen3 answers. Routing scored 10 pairs across 21 questions, versus 210 for full linear reranking. Dense retrieval alone matched the router’s 17 first-place hits. The app and private traces are outside this package.
+
+## Planning cost and ranking quality
 
 | Question | Measured outcome | Evidence |
 | --- | --- | --- |

@@ -46,6 +46,12 @@ logs/
 !docs/transfer.json
 !docs/transfer.csv
 !docs/crosscheck.json
+!docs/controlled.json
+!docs/comparison.html
+!docs/controlled.csv
+!docs/cutoff.json
+!docs/cutoff.csv
+!docs/labpilot-metrics.json
 !docs/results.html
 !docs/viewer.html
 !src/ranklens_lab/assets/viewer.html

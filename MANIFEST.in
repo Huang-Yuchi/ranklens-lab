@@ -11,4 +11,7 @@ include docs/scaling.json docs/streaming.json docs/transfer.json docs/transfer.c
 include docs/tokens.json
 include docs/results.html docs/results.css docs/results.js docs/results-data.js
 include docs/crosscheck.json
+include docs/controlled.json docs/controlled.csv docs/cutoff.json docs/cutoff.csv
+include docs/labpilot-metrics.json
+include docs/comparison.html
 recursive-include tests *.py

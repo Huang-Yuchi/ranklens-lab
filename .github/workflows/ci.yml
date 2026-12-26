@@ -50,6 +50,7 @@ jobs:
       - run: python scripts/check_lab.py
       - run: python scripts/check_viewer.py
       - run: python scripts/check_results.py
+      - run: python scripts/comparison_page.py --check
 
   frameworks:
     runs-on: ubuntu-latest
