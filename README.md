@@ -4,7 +4,7 @@
 
 **[Try the live demo](https://huang-yuchi.github.io/ranklens-lab/?lang=en)** · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md) · [Benchmark](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md) · [Download](https://github.com/Huang-Yuchi/ranklens-lab/releases/latest) · [Contributing](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/CONTRIBUTING.md)
 
-[![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/) [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
 A local toolkit for search and RAG teams. Compare two ranked runs, examine the
 actual passages behind each change, and turn reviewed decisions into pairwise
@@ -28,25 +28,31 @@ GitHub's file viewer shows the source. Run the commands below to use your own da
 
 ## Quick install
 
+Use Python 3.10 or newer in a virtual environment. The package and command
+are called `ranklens-lab`. In Python, use `import ranklens_lab`. The similarly
+named PyPI project `ranklens` is unrelated.
+
+### Install from [PyPI](https://pypi.org/project/ranklens-lab/)
+
 ```sh
-python -m pip install https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.2.0/ranklens_lab-0.2.0-py3-none-any.whl
+python -m pip install ranklens-lab
+ranklens-lab --version
 ranklens-lab demo --out runs/demo
 ```
 
-### From a checkout
+Open **`runs/demo/index.html`** locally. The nine handcrafted queries include
+**4 gained** and **2 lost** first-place hits. You can check the same counts
+in `runs/demo/summary.md`. If the command is outside your PATH, run
+`python -m ranklens_lab demo --out runs/demo`.
 
-Download the repository or clone it. Open a terminal in the project root with
-a virtual environment activated.
+### Install from source
 
-```sh
-python -m pip install .
-ranklens-lab demo --out runs/demo
-```
+To work on the code, clone the repository and run `python -m pip install .`
+in the directory containing `pyproject.toml`. The scripts in
+[examples](https://github.com/Huang-Yuchi/ranklens-lab/tree/main/examples)
+also run from that directory.
 
-Open **`runs/demo/index.html`** in your browser. The nine bilingual examples
-are handcrafted, so the demo works even on a laptop without a GPU.
-If the command is outside your PATH, use `python -m ranklens_lab demo --out runs/demo`.
-The similarly named PyPI project `ranklens` is unrelated.
+### Explore the demo
 
 1. Click **Lost**. The query about learning rate moved to a different passage.
    Its top result may also be relevant. The query about deleting weights
@@ -97,7 +103,7 @@ result = compare(questions, before, after, k=1)
 print(result["counts"]["gained"])  # 1
 ```
 
-Run `python examples/workflow.py` to mine reviewed negatives, train a small
+From the repository root, run `python examples/workflow.py` to mine reviewed negatives, train a small
 CPU model, reload it, rerank a separate set of queries and generate a report.
 
 ## Choose your starting point
@@ -113,8 +119,8 @@ CPU model, reload it, rerank a separate set of queries and generate a report.
 | Train a CPU ranker, cross-encoder or distilled student | `train` | [Training](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/training.md) |
 | Skip expensive scoring on strong baseline hits | `rerank`, `sweep` | [Budget experiments](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md) |
 
-For a pretrained embedding model install `python -m pip install ".[dense]"`.
-For Transformer training install `python -m pip install ".[neural]"`. Both paths
+For a pretrained embedding model install `python -m pip install "ranklens-lab[dense]"`.
+For Transformer training install `python -m pip install "ranklens-lab[neural]"`. Both paths
 can use local checkpoints. Providing a Hub ID can download model files.
 Bring precomputed vectors for a dependency-free dense baseline.
 

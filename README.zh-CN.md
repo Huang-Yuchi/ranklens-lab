@@ -1,5 +1,7 @@
 # RankLens Lab
 
+[![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/)
+
 **换了检索模型，平均分涨了。原来答得对的哪些问题现在找不到证据了？**
 
 **[直接打开中文演示](https://huang-yuchi.github.io/ranklens-lab/?lang=zh)** · [试试盲审](https://huang-yuchi.github.io/ranklens-lab/?lang=zh#review) · [English](README.md) · [真实实验](docs/benchmark.md) · [下载发行版](https://github.com/Huang-Yuchi/ranklens-lab/releases/latest) · [参与开发](CONTRIBUTING.md)
@@ -16,23 +18,25 @@ RankLens Lab 帮你对比两版检索结果，逐条查看排名变化，复核�
 
 ## 快速安装
 
+建议在 Python 3.10 或更高版本的虚拟环境中安装。包名和命令名都是 `ranklens-lab`，Python 中使用 `import ranklens_lab`。名称相似的 `ranklens` 属于另一个项目。
+
+### 从 [PyPI](https://pypi.org/project/ranklens-lab/) 安装
+
 ```sh
-python -m pip install https://github.com/Huang-Yuchi/ranklens-lab/releases/download/v0.2.0/ranklens_lab-0.2.0-py3-none-any.whl
+python -m pip install ranklens-lab
+ranklens-lab --version
 ranklens-lab demo --out runs/demo
 ```
+
+双击 **`runs/demo/index.html`** 即可离线查看报告。9 道手写的中英文问题中，有 **4 条新增首位命中、2 条丢失首位命中**。可在 `runs/demo/summary.md` 核对。如果终端找不到命令，使用 `python -m ranklens_lab demo --out runs/demo`。
 
 ### 从源码安装
 
-下载或克隆仓库，在含有 `pyproject.toml` 的目录里打开终端，建议先激活虚拟环境。
+如果要修改代码，下载或克隆仓库后，在包含 `pyproject.toml` 的目录中运行 `python -m pip install .`。[工作流示例](examples/workflow.py) 也从这个目录运行。
 
-```sh
-python -m pip install .
-ranklens-lab demo --out runs/demo
-```
+### 体验演示
 
-如果终端找不到命令，使用 `python -m ranklens_lab demo --out runs/demo`。请勿安装名称相似的 `ranklens`，那是另一个项目。
-
-双击 **`runs/demo/index.html`**。示例里有 9 道手写的中英文问题。没有网络也能打开报告。如果默认显示英文，点击右上角的“中文”。
+如果默认显示英文，点击右上角的“中文”。
 
 1. **找到退步的问题。** 在“命中变化”处选中丢失命中的类别。学习率问题的新首位段落也可能回答问题，只是没有标注。清缓存的问题则排到了会删除权重的文档，违反了用户要求。
 2. **核对证据。** 打开“盲审”，在看不到原始名次和标签的情况下给候选打 0 到 3 分。拿不准可以跳过，离开页面前记得导出。给另一位评审时可以在地址末尾加上 `?lang=zh#review`。
@@ -68,11 +72,11 @@ ranklens-lab compare --queries queries.jsonl --baseline old.jsonl --candidate ne
 
 ## 继续训练和优化
 
-运行 `python examples/workflow.py`，可以在 CPU 上走完训练集挖掘、模型训练、保存、重载、独立问题重排和结果对比。这个小例子用于验证接口。
+在源码仓库根目录运行 `python examples/workflow.py`，可以在 CPU 上走完训练集挖掘、模型训练、保存、重载、独立问题重排和结果对比。这个小例子用于验证接口。
 
-- [检索与融合](docs/retrieval.md) 支持 BM25、TF-IDF、预计算向量、RRF 和混合召回。需要本地向量模型时安装 `python -m pip install ".[dense]"`。
+- [检索与融合](docs/retrieval.md) 支持 BM25、TF-IDF、预计算向量、RRF 和混合召回。需要本地向量模型时安装 `python -m pip install "ranklens-lab[dense]"`。
 - [困难负样本与复核](docs/format.md) 默认只把明确标为 0 的结果当作训练负例。未标注的结果进入复核队列。请分开训练集、调参集和最终评测集。
-- [模型训练](docs/training.md) 提供轻量线性排序模型、可选的 Transformer 交叉编码器和教师蒸馏。安装扩展使用 `python -m pip install ".[neural]"`。传入远程模型 ID 可能下载文件。
+- [模型训练](docs/training.md) 提供轻量线性排序模型、可选的 Transformer 交叉编码器和教师蒸馏。安装扩展使用 `python -m pip install "ranklens-lab[neural]"`。传入远程模型 ID 可能下载文件。
 - [计算预算实验](docs/benchmark.md) 包含 SciFact 公开数据集上的结果，解释什么时候可以跳过重排，以及怎样复现。
 - [切片对比](docs/evidence.md) 用原文位置保留证据，支持同一字符预算下的覆盖率比较。
 - [TREC 导入](docs/trec.md) 和 [minBERT、LabPilot 导入](docs/import.md) 可以直接转已有排名，无需重新训练。
