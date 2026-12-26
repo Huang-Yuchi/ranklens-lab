@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ranklens-lab"
-version = "0.2.0"
-description = "Offline RAG retrieval review, paired evaluation and lightweight reranker training"
+version = "0.3.0"
+description = "Budgeted reranking, paired retrieval evaluation and regression checks for RAG"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -26,6 +26,8 @@ dependencies = []
 [project.urls]
 Homepage = "https://github.com/Huang-Yuchi/ranklens-lab"
 Demo = "https://huang-yuchi.github.io/ranklens-lab/"
+"Budget Lab" = "https://huang-yuchi.github.io/ranklens-lab/lab.html"
+"Evaluation protocol" = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/study.md"
 Issues = "https://github.com/Huang-Yuchi/ranklens-lab/issues"
 Documentation = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md"
 Integrations = "https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md"

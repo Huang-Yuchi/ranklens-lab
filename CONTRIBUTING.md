@@ -15,15 +15,20 @@ ruff check .
 ruff format --check .
 ranklens-lab demo --out runs/demo
 python examples/workflow.py
+python examples/route.py
+python examples/audit.py
 ```
 
 For the optional offline model tests, install `.[neural,dense]`. For the browser
 test, install `playwright`, run `python -m playwright install chromium` and
-then `python scripts/check_ui.py`. With Chrome installed, use
+then `python scripts/check_ui.py` and `python scripts/check_lab.py`. With Chrome installed, use
 `python scripts/check_ui.py --channel chrome` instead of downloading Chromium.
 To refresh both screenshots, add `--screenshots` on the original demo only.
 Refresh `docs/index.html` by copying the default `runs/demo/index.html` file.
-Only publish the synthetic fixture. Never copy a report from a real user.
+Only publish the synthetic fixture on the review page. Never copy a report
+from a real user. The budget study has a separate [reproduction guide](docs/study.md).
+Its public files contain aggregates and per-query metrics without any query
+text, document text, original identifiers or checkpoints.
 
 Keep the base package free from runtime dependencies. Put model imports inside
 optional backends. Verify ties, short lists, unjudged documents and empty runs

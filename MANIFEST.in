@@ -4,4 +4,6 @@ recursive-include scripts *.py
 recursive-include examples *.py
 include docs/index.html
 include docs/reranking.html
+include docs/lab.html docs/lab.css docs/lab.js docs/lab-data.js
+include docs/paired.csv docs/timing.json
 recursive-include tests *.py

@@ -25,6 +25,8 @@ jobs:
       - run: ranklens-lab demo --out runs/demo --max-lost 2 --min-ndcg-delta 0
       - run: python examples/workflow.py
       - run: python examples/platforms.py
+      - run: python examples/audit.py
+      - run: python examples/route.py
       - name: Summarize the public fixture
         shell: bash
         run: cat runs/demo/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -43,6 +45,7 @@ jobs:
       - run: ranklens-lab demo --out runs/demo
       - run: python -m playwright install --with-deps chromium
       - run: python scripts/check_ui.py
+      - run: python scripts/check_lab.py
 
   frameworks:
     runs-on: ubuntu-latest

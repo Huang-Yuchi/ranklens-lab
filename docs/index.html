@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-L64YYAV4I5pd+QIE7ztEhMN/cypvHHR/SItEwYjTJUI='; script-src 'sha256-1wV5SFSm/Ms2ZJrhEckFXbBxScxkr/dgb0JEcgppe9U='; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-L64YYAV4I5pd+QIE7ztEhMN/cypvHHR/SItEwYjTJUI='; script-src 'sha256-MDPool39HII0DuTgJAM7bjJzor0pXIne19dXgeDkYE4='; img-src data:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RankLens Lab · Retrieval audit</title>
   <meta name="description" content="Compare RAG retrieval runs, inspect lost hits and review passages blind. Interactive English and Chinese demo of RankLens Lab.">
@@ -209,6 +209,7 @@ footer { padding: 18px 0 30px; font-size: 12px; }
   <main class="wrap">
     <aside id="public-demo" hidden>
       <span id="try-demo"></span>
+      <a id="budget-link" href="./lab.html">Budget Lab</a>
       <a id="study-link" href="./reranking.html">Why reranking can hurt</a>
       <a id="project-link" href="https://github.com/Huang-Yuchi/ranklens-lab" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
     </aside>
@@ -656,6 +657,8 @@ function select(id, name, options) {
 function render() {
   if (location.hostname === "huang-yuchi.github.io") {
     $("public-demo").hidden = false;
+    $("budget-link").href = "./lab.html?lang=" + (zh ? "zh" : "en");
+    $("budget-link").textContent = zh ? "重排预算实验室 ↗" : "Budget Lab ↗";
     $("study-link").textContent = zh ? "为什么重排会让效果变差？" : "Why reranking can hurt";
     $("try-demo").textContent = zh
       ? "9 条自编示例 · 试着找出哪些问题真的退步了。评分只保留在你的浏览器里。"

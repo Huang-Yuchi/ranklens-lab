@@ -1,30 +1,44 @@
 # RankLens Lab
 
-**Find the queries your new retriever broke. Review them before training on them.**
+**Which queries deserve a second pass?** Allocate a fixed RAG reranking budget across
+a batch, then see exactly which retrieval results improved or regressed.
 
-**[Try the live demo](https://huang-yuchi.github.io/ranklens-lab/?lang=en)** · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md) · [Benchmark](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md) · [Download](https://github.com/Huang-Yuchi/ranklens-lab/releases/latest) · [Contributing](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/CONTRIBUTING.md)
+[**Explore the budget lab**](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en) · [Blind review demo](https://huang-yuchi.github.io/ranklens-lab/?lang=en#review) · [简体中文](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/README.zh-CN.md) · [Reproduce the study](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/study.md) · [Quick install](#quick-install)
 
 [![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/) [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
-A local toolkit for search and RAG teams. Compare two ranked runs, examine the
-actual passages behind each change, and turn reviewed decisions into pairwise
-training data. The core runs on Python 3.10+ with **zero runtime dependencies**.
-No API key, notebook, database or web server required.
+**300 SciFact queries. 900 cross-encoder scores.** Reranking the first three
+passages every time reached **0.6642 nDCG@10**. Learning when to skip and when
+to go deeper reached **0.6834** at the same cost in pairs. Relative to BM25,
+both recovered 22 first-place hits. The router lost 8, compared with 20 for
+fixed depth.
 
-**Using LangChain, LlamaIndex, Dify or RAGFlow?** [Import your first run](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md)
-from live Python objects or saved responses. No framework dependency is required
-for local JSON imports.
+[![SciFact budget explorer comparing learned routing with three controls. Move the slider to inspect each budget.](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/lab.png)](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=en)
 
-[Why can a reranker hurt retrieval?](https://huang-yuchi.github.io/ranklens-lab/reranking.html)
-Follow the 33 gains and 30 losses hidden behind a one-point improvement in
-Hit@1. The article includes charts, reproducible code and an English abstract.
+## What changes across domains?
 
-![Comparison of two retrieval runs with query-level evidence and a possible missing label](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/report.png)
+We froze MS MARCO MiniLM-L6 and trained a small router per collection on
+separate calibration queries. These are **1,271 official BEIR test queries**.
+The main comparison caps spending at three pairs per query on average.
 
-**Try a blind review** · [Grade three passages](https://huang-yuchi.github.io/ranklens-lab/?lang=en#review)
-before revealing which one each system ranked first. To work offline, download the repository ZIP, extract it and open
-[`docs/index.html`](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/index.html) locally. The sample uses synthetic inputs.
-GitHub's file viewer shows the source. Run the commands below to use your own data.
+| nDCG@10 | BM25 | Fixed top 3 | Learned | Full reranking | Learned − fixed, paired 95% CI |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [SciFact](https://huang-yuchi.github.io/ranklens-lab/lab.html?dataset=scifact&budget=3) | 0.6617 | 0.6642 | **0.6834** | 0.6705 | +0.0193 [+0.0044, +0.0355] |
+| [NFCorpus](https://huang-yuchi.github.io/ranklens-lab/lab.html?dataset=nfcorpus&budget=3) | 0.3081 | 0.3137 | 0.3168 | **0.3234** | +0.0031 [−0.0023, +0.0084] |
+| [FiQA](https://huang-yuchi.github.io/ranklens-lab/lab.html?dataset=fiqa&budget=3) | 0.2360 | 0.2471 | 0.2503 | **0.2728** | +0.0032 [−0.0032, +0.0102] |
+
+The router used **3,813 of 12,086 pairs** across the three test queues.
+Full reranking leads on FiQA and NFCorpus. Only SciFact's interval vs fixed
+depth excludes zero. Comparisons with a simpler score-gap policy remain
+inconclusive on all three. [See all controls, actual timings and caveats](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/study.md)
+or [inspect the paired CSV](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/paired.csv).
+
+## Use it on your search or RAG pipeline
+
+- **[Plan before scoring](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/routing.md).** Fit ridge models to the measured gain of reranking 2, 5 or 10 passages. A multiple-choice knapsack solver maximizes predicted gain under a hard pair cap. Use `--plan-only` without test labels, then score only the selected pairs.
+- **[Catch hidden regressions](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/audit.md).** Check overlapping groups such as language and product area in CI. Use paired intervals for nDCG and Holm-adjusted exact McNemar tests for first-place losses.
+- **[Review the evidence](https://huang-yuchi.github.io/ranklens-lab/?lang=en).** Compare two runs, inspect changed passages, grade them blind and mine reviewed training pairs. The offline demo uses nine handcrafted examples.
+- **[Bring existing results](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md).** Import LangChain or LlamaIndex objects and saved Dify or RAGFlow responses. The core install has zero runtime dependencies and needs no API key.
 
 ## Quick install
 
@@ -35,7 +49,7 @@ named PyPI project `ranklens` is unrelated.
 ### Install from [PyPI](https://pypi.org/project/ranklens-lab/)
 
 ```sh
-python -m pip install ranklens-lab
+python -m pip install --upgrade ranklens-lab
 ranklens-lab --version
 ranklens-lab demo --out runs/demo
 ```
@@ -62,10 +76,12 @@ also run from that directory.
 3. Change the judgments in a new file and compare again. Keep evaluation and
    training queries separate. [Follow the walkthrough](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md).
 
-A single average hides both types of failure. In one [SciFact experiment](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md),
+![Offline retrieval review showing ranked passages and a possible missing label](https://raw.githubusercontent.com/Huang-Yuchi/ranklens-lab/main/docs/report.png)
+
+[Why can a reranker hurt retrieval?](https://huang-yuchi.github.io/ranklens-lab/reranking.html)
+In an earlier [SciFact BERT experiment](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/benchmark.md),
 reranking ten results fixed **33** first-place misses but lost **30** existing
-hits. A selective policy scored 770 instead of 3,000 pairs. These results
-depend on the corpus, model and score scale.
+hits. This exploratory result motivated the separate calibration procedure above.
 
 ## Use your own retriever
 
@@ -110,6 +126,8 @@ CPU model, reload it, rerank a separate set of queries and generate a report.
 
 | Task | Command | Guide |
 | --- | --- | --- |
+| Fit a router and score under a hard budget | `fit-router`, `route` | [Routing example](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/examples/route.py) |
+| Block regressions by language or topic | `audit` | [CI walkthrough](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/audit.md) |
 | Import LangChain, LlamaIndex, Dify or RAGFlow | `import-run` | [Adapters and CLI](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/integrations.md) |
 | Compare rankings or block a regression in CI | `compare` | [Metrics, files and exit codes](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/format.md) |
 | Review disputed results | `review` | [Blind review](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/review.md) |
@@ -133,3 +151,5 @@ For large indexes, keep your existing search service and export rankings.
 
 [MIT](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/LICENSE) for this repository's original code and examples. External
 models and datasets have their own terms. [Release notes](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/CHANGELOG.md).
+
+[Contributing](https://github.com/Huang-Yuchi/ranklens-lab/blob/main/CONTRIBUTING.md) · [GitHub releases](https://github.com/Huang-Yuchi/ranklens-lab/releases)

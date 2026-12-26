@@ -1,0 +1,148 @@
+{
+  "torch": "2.12.0+cu132",
+  "batch_size": 10,
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "datasets": {
+    "nfcorpus": {
+      "full": {
+        "seconds": [
+          6.089233,
+          6.406159,
+          6.525331
+        ],
+        "planning_ms": [
+          0.146,
+          0.103,
+          0.086
+        ],
+        "pairs": 2606,
+        "max_changed_rankings": 0,
+        "median_seconds": 6.406159
+      },
+      "fixed": {
+        "seconds": [
+          1.970783,
+          2.116193,
+          2.223446
+        ],
+        "planning_ms": [
+          0.192,
+          0.082,
+          0.065
+        ],
+        "pairs": 848,
+        "max_changed_rankings": 0,
+        "median_seconds": 2.116193
+      },
+      "learned": {
+        "seconds": [
+          2.523501,
+          2.457656,
+          2.323069
+        ],
+        "planning_ms": [
+          69.979,
+          64.836,
+          52.781
+        ],
+        "pairs": 969,
+        "max_changed_rankings": 0,
+        "median_seconds": 2.457656
+      }
+    },
+    "scifact": {
+      "full": {
+        "seconds": [
+          7.799769,
+          23.335345,
+          6.532863
+        ],
+        "planning_ms": [
+          0.124,
+          0.069,
+          0.088
+        ],
+        "pairs": 3000,
+        "max_changed_rankings": 0,
+        "median_seconds": 7.799769
+      },
+      "fixed": {
+        "seconds": [
+          2.163332,
+          2.205864,
+          2.074398
+        ],
+        "planning_ms": [
+          0.065,
+          0.058,
+          0.1
+        ],
+        "pairs": 900,
+        "max_changed_rankings": 0,
+        "median_seconds": 2.163332
+      },
+      "learned": {
+        "seconds": [
+          2.37586,
+          7.69681,
+          2.171923
+        ],
+        "planning_ms": [
+          32.444,
+          40.805,
+          35.83
+        ],
+        "pairs": 900,
+        "max_changed_rankings": 0,
+        "median_seconds": 2.37586
+      }
+    },
+    "fiqa": {
+      "full": {
+        "seconds": [
+          12.860895,
+          14.52432,
+          14.05176
+        ],
+        "planning_ms": [
+          0.255,
+          0.158,
+          0.143
+        ],
+        "pairs": 6480,
+        "max_changed_rankings": 0,
+        "median_seconds": 14.05176
+      },
+      "fixed": {
+        "seconds": [
+          4.691058,
+          4.67953,
+          3.232751
+        ],
+        "planning_ms": [
+          0.402,
+          0.226,
+          0.131
+        ],
+        "pairs": 1944,
+        "max_changed_rankings": 0,
+        "median_seconds": 4.67953
+      },
+      "learned": {
+        "seconds": [
+          5.408827,
+          4.421698,
+          4.211823
+        ],
+        "planning_ms": [
+          604.964,
+          432.758,
+          289.023
+        ],
+        "pairs": 1944,
+        "max_changed_rankings": 0,
+        "median_seconds": 4.421698
+      }
+    }
+  }
+}

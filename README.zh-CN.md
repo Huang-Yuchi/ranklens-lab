@@ -1,20 +1,33 @@
 # RankLens Lab
 
-[![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/)
+**RAG 检索后，每个问题都要重排吗？** 给定一批检索请求和有限的模型打分次数，RankLens 决定哪些问题可以跳过、哪些值得多看几篇，再逐题核对哪些结果改善了、哪些反而退步。
 
-**换了检索模型，平均分涨了。原来答得对的哪些问题现在找不到证据了？**
+[**打开交互实验室**](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh) · [在线盲审](https://huang-yuchi.github.io/ranklens-lab/?lang=zh#review) · [复现实验](docs/study.md#中文说明) · [快速安装](#快速安装) · [English](README.md)
 
-**[直接打开中文演示](https://huang-yuchi.github.io/ranklens-lab/?lang=zh)** · [试试盲审](https://huang-yuchi.github.io/ranklens-lab/?lang=zh#review) · [English](README.md) · [真实实验](docs/benchmark.md) · [下载发行版](https://github.com/Huang-Yuchi/ranklens-lab/releases/latest) · [参与开发](CONTRIBUTING.md)
+[![PyPI](https://img.shields.io/pypi/v/ranklens-lab.svg)](https://pypi.org/project/ranklens-lab/) [![CI](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Huang-Yuchi/ranklens-lab/actions/workflows/ci.yml)
 
-RankLens Lab 帮你对比两版检索结果，逐条查看排名变化，复核疑似漏标的文档，再把确认过的样本用于训练。适合做知识库问答、企业搜索、检索算法实验的开发者。基础功能只需要 Python 3.10 或更高版本，不用 API Key、显卡或数据库。
+**300 个 SciFact 问题，900 次交叉编码器打分。** 每题固定重排前三篇，nDCG@10 为 **0.6642**。让模型按预期收益分配这 900 次打分，结果为 **0.6834**。与 BM25 相比，两种方案都新增了 22 条首位命中，但固定重排丢了 20 条原有命中，按需分配只丢了 8 条。
 
-**[技术文章｜为什么给 RAG 加了 Reranker，效果反而变差了？](https://huang-yuchi.github.io/ranklens-lab/reranking.html)**　用实际的 300 条测试查询，追踪平均分背后的 33 条改善和 30 条退步，附分组图和复现代码。
+[![同样的预算，怎么重排更划算？点击切换数据集、预算和重排策略](docs/lab-zh.png)](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh)
 
-**[接入 LangChain、LlamaIndex、Dify 和 RAGFlow](docs/integrations.md#中文快速上手)**　既能直接读取 Python 检索对象，也能在本地导入保存的响应文件。无需提交平台密钥。
+## 换一个领域，还有效吗？
 
-![中文检索评测工作台，筛选退步问题并对比原始证据](docs/report-zh.png)
+我们固定 MS MARCO MiniLM-L6 的参数，在每个数据集上用独立的校准数据训练分配器。三个 BEIR 官方测试集共 **1,271 条查询**，主实验把预算上限设为平均每条查询打分 3 次。
 
-**免安装体验**　下载仓库 ZIP，解压后双击 [docs/index.html](docs/index.html)，即可查看示例并体验盲审。在 GitHub 文件页上直接点击会显示源代码。
+| nDCG@10 | BM25 | 固定前三 | 按需分配 | 全部重排 | 按需减固定，配对 95% 区间 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [SciFact](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh&dataset=scifact&budget=3) | 0.6617 | 0.6642 | **0.6834** | 0.6705 | +0.0193 [+0.0044, +0.0355] |
+| [NFCorpus](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh&dataset=nfcorpus&budget=3) | 0.3081 | 0.3137 | 0.3168 | **0.3234** | +0.0031 [−0.0023, +0.0084] |
+| [FiQA](https://huang-yuchi.github.io/ranklens-lab/lab.html?lang=zh&dataset=fiqa&budget=3) | 0.2360 | 0.2471 | 0.2503 | **0.2728** | +0.0032 [−0.0032, +0.0102] |
+
+全部重排需要打分 12,086 次，按需分配用了 **3,813 次，减少 68.45%**。减少打分有代价，FiQA 和 NFCorpus 的全部重排分数更高。在同一预算上限下，只有 SciFact 相对固定前三的提升区间完全高于零。与按首轮分差排序的简单规则相比，三个数据集都没有足够证据断言谁更好。[实验设置和实测耗时](docs/study.md) · [逐题数据 CSV](docs/paired.csv)
+
+## 接入自己的检索系统
+
+- **[按收益分配预算](docs/routing.md#中文快速上手)**　用岭回归估计重排前 2、5、10 篇各能带来多少收益，再用多选背包动态规划分配打分次数。规划时只看问题和首轮结果，可以先用 `--plan-only` 检查方案。
+- **[拦截分组退步](docs/audit.md)**　按语言、业务线等维度交叉检查。用配对区间评估 nDCG 变化，用精确 McNemar 检验与 Holm 校正检查首位命中率是否下降，可接入 GitHub Actions。
+- **[逐题盲审](https://huang-yuchi.github.io/ranklens-lab/?lang=zh)**　对比两份检索结果，隐藏来源后评审候选段落，把复核过的判断转换成训练样本。在线盲审使用 9 条自编示例。
+- **[导入已有排名](docs/integrations.md#中文快速上手)**　支持 LangChain 和 LlamaIndex 原生对象，或保存到本地的 Dify、RAGFlow 响应。基础功能只依赖 Python 标准库，不需要 API Key。
 
 ## 快速安装
 
@@ -23,7 +36,7 @@ RankLens Lab 帮你对比两版检索结果，逐条查看排名变化，复核�
 ### 从 [PyPI](https://pypi.org/project/ranklens-lab/) 安装
 
 ```sh
-python -m pip install ranklens-lab
+python -m pip install --upgrade ranklens-lab
 ranklens-lab --version
 ranklens-lab demo --out runs/demo
 ```
@@ -51,6 +64,10 @@ ranklens-lab compare --queries runs/revised.jsonl --corpus runs/demo/inputs/corp
 
 打开 `runs/revised/index.html`。退步数从 2 条变为 1 条。两次检索结果完全一样，变化来自标注。这也解释了为什么不应把所有未标注文档直接当成负样本。
 
+![离线盲审与逐条评测](docs/report-zh.png)
+
+[为什么给 RAG 加了 Reranker，效果反而变差了？](https://huang-yuchi.github.io/ranklens-lab/reranking.html) 这篇文章回顾了较早的 BERT 实验，解释 33 条改善与 30 条退步如何被平均值掩盖。
+
 ## 接入自己的 RAG
 
 把现有检索日志导出为 UTF-8 JSONL。每行一个对象，所有 ID 使用字符串。
@@ -72,7 +89,7 @@ ranklens-lab compare --queries queries.jsonl --baseline old.jsonl --candidate ne
 
 ## 继续训练和优化
 
-在源码仓库根目录运行 `python examples/workflow.py`，可以在 CPU 上走完训练集挖掘、模型训练、保存、重载、独立问题重排和结果对比。这个小例子用于验证接口。
+在源码仓库根目录运行 `python examples/route.py`，可以先试一次只有两次打分机会的预算分配。运行 `python examples/audit.py`，可以看到关键分组退步时如何拦截上线。运行 `python examples/workflow.py`，可以在 CPU 上走完训练集挖掘、模型训练、保存、重载、独立问题重排和结果对比。这个小例子用于验证接口。
 
 - [检索与融合](docs/retrieval.md) 支持 BM25、TF-IDF、预计算向量、RRF 和混合召回。需要本地向量模型时安装 `python -m pip install "ranklens-lab[dense]"`。
 - [困难负样本与复核](docs/format.md) 默认只把明确标为 0 的结果当作训练负例。未标注的结果进入复核队列。请分开训练集、调参集和最终评测集。
@@ -85,3 +102,5 @@ ranklens-lab compare --queries queries.jsonl --baseline old.jsonl --candidate ne
 工具评估的是检索阶段。正确证据不在保存的候选列表，只能说明该列表没有召回它。最终生成答案是否正确还需额外评测。参考检索器把语料载入内存，大型知识库建议导入已有搜索服务的结果。
 
 项目代码和原创示例采用 [MIT 许可证](LICENSE)。外部数据与模型按原作者条款使用。
+
+[参与开发](CONTRIBUTING.md) · [下载发行版](https://github.com/Huang-Yuchi/ranklens-lab/releases)

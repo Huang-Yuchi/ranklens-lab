@@ -7,8 +7,8 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, demo, integrations, learning, neural, retrieval
-from .data import index_by_id, load_corpus, read_jsonl, texts, write_jsonl
+from . import __version__, audit, demo, integrations, learning, neural, retrieval, routing
+from .data import index_by_id, load_corpus, read_json, read_jsonl, texts, write_jsonl, write_text
 from .metrics import compare, gate
 from .output import save, summary
 from .review import apply_reviews, hint_map, mine
@@ -81,6 +81,47 @@ def _sweep(args):
     write_jsonl(args.output, rows)
     for row in rows:
         print(json.dumps(row))
+
+
+def _fit_router(args):
+    model = routing.fit_router(
+        read_jsonl(args.queries),
+        read_jsonl(args.baseline),
+        read_jsonl(args.scored),
+        k=args.k,
+        depths=args.depths,
+        alpha=args.alpha,
+    )
+    write_text(args.output, json.dumps(model, allow_nan=False, indent=2) + "\n")
+    print(f"Fitted {model['depths']} on {model['n_train']} calibration queries")
+
+
+def _route(args):
+    if bool(args.model) != bool(args.corpus):
+        raise ValueError("use --corpus with --model only")
+    if args.pack and (not args.model or args.batch_size < 1):
+        raise ValueError("--pack requires --model and a positive --batch-size")
+    queries = texts(read_jsonl(args.queries), "query")
+    baseline = read_jsonl(args.baseline)
+    model = read_json(args.router)
+    estimates = routing.predict(model, queries, baseline)
+    depths = routing.allocate(estimates, budget=args.budget)
+    if args.plan_only:
+        result = [dict(id=q, depth=d, predicted_delta=estimates[q][d]) for q, d in depths.items()]
+    elif args.scored:
+        result = routing.replay(baseline, read_jsonl(args.scored), depths)
+    else:
+        scorer = _scorer(args.model, args) if any(depths.values()) else lambda pairs: []
+        result = routing.execute(
+            load_corpus(args.corpus),
+            queries,
+            baseline,
+            scorer,
+            depths,
+            pack_size=args.batch_size if args.pack else None,
+        )
+    write_jsonl(args.output, result)
+    print(f"Allocated {sum(depths.values())}/{args.budget} pairs across {len(depths)} queries")
 
 
 def _fuse(args):
@@ -204,6 +245,29 @@ def parser():
     p = command("demo", _demo, "Generate a bilingual fixture and review report")
     _evaluation(p)
     integrations.add_parser(subs)
+    audit.register(subs)
+    p = command("fit-router", _fit_router, "Fit prefix gain predictors on calibration labels")
+    p.add_argument("--queries", type=Path, required=True, help="labeled calibration queries")
+    p.add_argument("--baseline", type=Path, required=True, help="first-stage scores")
+    p.add_argument("--scored", type=Path, required=True, help="complete cross-encoder scores")
+    p.add_argument("--depths", nargs="+", type=int, default=[2, 5, 10])
+    p.add_argument("--alpha", type=float, default=20.0, help="ridge penalty")
+    p.add_argument("-k", "--k", type=int, default=10, help="nDCG target cutoff")
+    p.add_argument("--output", type=Path, required=True, help="router JSON")
+    p = command("route", _route, "Allocate one hard scoring budget across a batch of queries")
+    p.add_argument("--router", type=Path, required=True)
+    p.add_argument("--queries", type=Path, required=True, help="JSONL id and query only")
+    p.add_argument("--baseline", type=Path, required=True, help="first-stage rankings with scores")
+    p.add_argument("--budget", type=int, required=True, help="maximum pairs across the whole batch")
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan-only", action="store_true", help="write depths without reranking")
+    mode.add_argument("--scored", type=Path, help="replay complete independent scores")
+    mode.add_argument("--model", help="score selected prefixes using a model, requires --corpus")
+    p.add_argument("--corpus", type=Path)
+    p.add_argument("--device", default="auto")
+    p.add_argument("--batch-size", type=int, default=16)
+    p.add_argument("--pack", action="store_true", help="batch pairs across queries by text length")
+    p.add_argument("--output", type=Path, required=True, help="run or plan JSONL")
     p = command("compare", _compare, "Evaluate two complete runs on identical queries")
     _shared(p, corpus=False, output=False)
     _evaluation(p)

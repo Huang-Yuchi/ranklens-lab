@@ -37,3 +37,6 @@ logs/
 !src/ranklens_lab/assets/report.html
 !docs/index.html
 !docs/reranking.html
+!docs/lab.html
+!docs/paired.csv
+!docs/timing.json

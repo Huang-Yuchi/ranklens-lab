@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reranking under a fixed budget · RankLens Lab</title>
+  <meta name="description" content="Replay reranking policies on BEIR retrieval runs. Compare nDCG, first-place hits, paired intervals and scored pairs under the same compute budget.">
+  <meta name="theme-color" content="#172642">
+  <link rel="canonical" href="https://huang-yuchi.github.io/ranklens-lab/lab.html">
+  <meta property="og:title" content="Reranking under a fixed budget · RankLens Lab">
+  <meta property="og:description" content="Choose a scoring budget. Compare learned routing, score gaps, random selection and fixed depths on measured rankings.">
+  <meta property="og:url" content="https://huang-yuchi.github.io/ranklens-lab/lab.html">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="lab.css">
+  <script src="lab-data.js" defer></script>
+  <script src="lab.js" defer></script>
+</head>
+<body>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="ico-copy" viewBox="0 0 24 24">
+      <path d="M10 14a5 5 0 0 0 7.4.3l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7m2.4 4.1a5 5 0 0 0-7.4-.3l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>
+    </symbol>
+    <symbol id="ico-download" viewBox="0 0 24 24">
+      <path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/>
+    </symbol>
+    <symbol id="ico-db" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="5.5" rx="8" ry="3"/>
+      <path d="M4 5.5v13c0 1.6 3.6 3 8 3s8-1.4 8-3v-13M4 12c0 1.6 3.6 3 8 3s8-1.4 8-3"/>
+    </symbol>
+    <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="m5 19 14-14M6 5h13v13"/></symbol>
+    <symbol id="ico-select" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap">
+      <a class="brand report-link" href="./index.html?lang=en">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round">
+          <circle cx="14.5" cy="14.5" r="11.5" stroke-width="3.6"/>
+          <path d="M23 23l7 7" stroke-width="4.5"/><path d="M9 18v-3m5.5 3v-8m5.5 8v-5" stroke-width="2.8"/>
+        </svg>RankLens Lab
+      </a>
+      <a class="report-link report" href="./index.html?lang=en" data-i="report">Review demo</a>
+      <a class="repo" href="https://github.com/Huang-Yuchi/ranklens-lab">GitHub <svg class="icon" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+      <button id="language" type="button">中文</button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div id="error" hidden role="alert"></div>
+    <noscript>This offline explorer requires JavaScript. 本地交互图表需要启用 JavaScript。</noscript>
+    <div id="app" hidden>
+      <div class="intro">
+        <h1 data-i="title"></h1>
+        <div class="tools">
+          <label class="dataset">
+            <span data-i="dataset" class="sr"></span>
+            <svg class="icon" aria-hidden="true"><use href="#ico-db"/></svg>
+            <select id="dataset"></select>
+            <svg class="icon" aria-hidden="true"><use href="#ico-select"/></svg>
+          </label>
+          <button id="share" type="button"><svg class="icon" aria-hidden="true"><use href="#ico-copy"/></svg><span data-i="share"></span></button>
+          <button id="export" type="button"><svg class="icon" aria-hidden="true"><use href="#ico-download"/></svg>CSV</button>
+        </div>
+        <p id="context"></p>
+      </div>
+      <div id="share-status" role="status" hidden></div>
+      <input id="share-url" readonly hidden>
+
+      <section class="workbench" aria-labelledby="curve-title">
+        <div class="plot">
+          <div class="plot-heading">
+            <h2 id="curve-title" data-i="quality"></h2>
+            <div id="metrics" class="switch" role="group">
+              <button data-metric="ndcg" type="button">nDCG@10</button>
+              <button data-metric="hit1" type="button">Hit@1</button>
+              <button data-metric="mrr" type="button">MRR@10</button>
+            </div>
+          </div>
+          <div id="legend" role="group"></div>
+          <div id="graph">
+            <svg id="chart" role="img" aria-describedby="chart-note"></svg>
+            <div id="tooltip" aria-hidden="true" hidden></div>
+          </div>
+          <div id="scale">
+            <input type="range" min="0" max="10" step="1" value="3" id="budget" aria-describedby="chart-note">
+            <div id="ticks" aria-hidden="true"></div>
+          </div>
+          <div class="budget-summary">
+            <label for="budget"><span data-i="budget"></span> <output id="cap" for="budget"></output></label>
+            <span id="allowance"></span>
+          </div>
+          <p id="chart-note" data-i="chartNote"></p>
+        </div>
+        <aside aria-labelledby="policy">
+          <div class="policy-tag"><i></i><h2 id="policy"></h2></div>
+          <div class="score"><strong id="score"></strong><span id="metric-name"></span></div>
+          <div id="delta"></div>
+          <div class="rail-section cost-section">
+            <div class="pair-line"><span data-i="scored"></span><strong id="spent"></strong></div>
+            <div id="cost" aria-hidden="true"><i></i></div>
+            <div id="saving"></div>
+          </div>
+          <div class="rail-section depth-section">
+            <div class="pair-line"><span data-i="depth"></span><span id="test-size"></span></div>
+            <div id="allocation" aria-hidden="true"></div>
+            <dl id="depths"></dl>
+          </div>
+          <div class="rail-section outcome-section">
+            <div class="pair-line"><span data-i="changed"></span><span id="net"></span></div>
+            <dl class="changes">
+              <div><dt data-i="gained"></dt><dd id="gained"></dd></div>
+              <div><dt data-i="lost"></dt><dd id="lost"></dd></div>
+            </dl>
+          </div>
+        </aside>
+      </section>
+      <p class="sr" id="announcement" role="status"></p>
+
+      <section class="compare" aria-labelledby="compare-title">
+        <div class="heading">
+          <h2 id="compare-title" data-i="compare"></h2>
+          <a href="https://github.com/Huang-Yuchi/ranklens-lab/blob/main/docs/study.md"><span data-i="protocol"></span><svg class="icon" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+        </div>
+        <p id="description"></p>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr" data-i="compare"></caption>
+            <thead><tr>
+              <th scope="col" data-i="strategy"></th>
+              <th scope="col" data-i="pairs"></th>
+              <th scope="col">nDCG@10</th>
+              <th scope="col" class="interval" data-i="ci"></th>
+              <th scope="col" class="narrow-hide">Hit@1</th>
+              <th scope="col" class="narrow-hide">MRR@10</th>
+              <th scope="col" class="narrow-hide" data-i="wins"></th>
+            </tr></thead>
+            <tbody id="comparison"></tbody>
+          </table>
+        </div>
+        <p id="confidence"></p>
+        <p class="note" data-i="caution"></p>
+      </section>
+      <details id="pairs-analysis" hidden>
+        <summary id="contrast-title"></summary>
+        <div class="contrast-tools">
+          <label><span data-i="comparison"></span>
+            <select id="control"></select>
+          </label>
+          <a href="./paired.csv" download="ranklens-paired.csv"><svg class="icon" aria-hidden="true"><use href="#ico-download"/></svg><span data-i="ledger"></span></a>
+        </div>
+        <p id="contrast" role="status"></p>
+        <p class="note" id="assumptions"></p>
+      </details>
+      <details id="reference">
+        <summary data-i="more"></summary>
+        <div id="guide"></div>
+      </details>
+      <footer>
+        <span id="model"></span>
+        <a href="./index.html?lang=en" class="report-link" data-i="report"></a>
+        <a href="https://github.com/Huang-Yuchi/ranklens-lab">GitHub ↗</a>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

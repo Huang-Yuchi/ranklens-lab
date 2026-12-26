@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Learn per-query nDCG gains on calibration data. Allocate a hard pair budget
+  with `fit-router` and `route`. Inspect a plan before loading the reranker,
+  replay saved scores or execute selected prefixes in length-bucketed batches.
+- Audit overlapping query groups with `audit`, paired nDCG intervals, exact
+  one-sided McNemar tests and Holm-adjusted regression checks.
+- [Explore three BEIR collections](https://huang-yuchi.github.io/ranklens-lab/lab.html)
+  across 11 budget settings. Recompute headline metrics from a text-free CSV.
+- The base install still uses only the Python standard library.
+
 ## 0.2.0
 
 - Import LangChain documents, LlamaIndex nodes, Dify responses and RAGFlow pages
